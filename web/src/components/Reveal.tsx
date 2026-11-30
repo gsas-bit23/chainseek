@@ -1,5 +1,5 @@
 import React from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 
 interface RevealProps {
   children: React.ReactNode;
@@ -8,14 +8,15 @@ interface RevealProps {
   y?: number;
 }
 
-export const Reveal: React.FC<RevealProps> = ({ children, delay = 0, className, y = 24 }) => {
+export const Reveal: React.FC<RevealProps> = ({ children, delay = 0, className, y = 20 }) => {
+  const prefersReduced = useReducedMotion() ?? false;
+
   return (
     <motion.div
       className={className}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: "some" }}
-      transition={{ duration: 0.85, ease: [0.16, 1, 0.3, 1], delay }}
+      initial={prefersReduced ? false : { opacity: 0, y }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.65, ease: [0.16, 1, 0.3, 1], delay: prefersReduced ? 0 : delay }}
     >
       {children}
     </motion.div>

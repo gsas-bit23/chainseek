@@ -1,10 +1,13 @@
 import React from "react";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import type { ThemeId } from "../types/theme";
 import { Reveal } from "./Reveal";
 
 interface FinalCtaProps {
   theme: ThemeId;
+  secondaryTo?: string;
+  secondaryLabel?: string;
 }
 
 const COPY: Record<ThemeId, { main: string; accent: string; note: string }> = {
@@ -25,7 +28,11 @@ const COPY: Record<ThemeId, { main: string; accent: string; note: string }> = {
   },
 };
 
-export const FinalCta: React.FC<FinalCtaProps> = ({ theme }) => {
+export const FinalCta: React.FC<FinalCtaProps> = ({
+  theme,
+  secondaryTo = "/proof",
+  secondaryLabel = "Inspect Round #2",
+}) => {
   const c = COPY[theme];
 
   return (
@@ -42,12 +49,12 @@ export const FinalCta: React.FC<FinalCtaProps> = ({ theme }) => {
               <div className="final-cta__right">
                 <p className="final-cta__note mono">{c.note}</p>
                 <div className="final-cta__actions">
-                  <a href="#play" className="btn btn--primary btn--lg" data-magnetic="true">
+                  <Link to="/play" className="btn btn--primary btn--lg" data-magnetic="true">
                     Enter the hunt <ArrowRight size={16} />
-                  </a>
-                  <a href="#proof-of-loop" className="btn btn--outline btn--lg" data-magnetic="true">
-                    Inspect Round #2 <ExternalLink size={15} />
-                  </a>
+                  </Link>
+                  <Link to={secondaryTo} className="btn btn--outline btn--lg" data-magnetic="true">
+                    {secondaryLabel} <ArrowRight size={15} />
+                  </Link>
                 </div>
               </div>
             </div>

@@ -143,15 +143,30 @@ Completed `2026-11-30T04:27:35Z` (full trace saved in [`deployments/testnet-loop
 
 ---
 
-## Interactive Web UI — Cinematic Game Landing Page (Three Animated Themes)
+## Interactive Web UI — Multi-Page App (Three Animated Themes)
 
-The ChainSeek frontend (`https://chainseek.vercel.app`) is structured as a cinematic game landing page with a full-viewport animated hero backdrop, tilted broadcast ticker, live protocol telemetry strip, numbered destination & reactive oracle cards, story-beat walkthrough, interactive Play Arena, and verifiable Round #2 Proof of Loop—paired with an always-visible theme switcher (persisted in `localStorage`, animated with Motion `AnimatePresence`, magnetic cursor, scroll reveals, and full `prefers-reduced-motion` support):
+The ChainSeek frontend (`https://chainseek.vercel.app`) is a path-routed multi-page React + Vite app with a persistent layout shell (sticky header, live/sandbox mode toggle, wallet connect, shared game state, and an always-visible theme switcher persisted in `localStorage` under `chainseek_theme`):
+
+| Route | Purpose |
+| --- | --- |
+| `/` | Cinematic hero backdrop, broadcast ticker, live protocol telemetry strip, compact chain teaser, and CTAs |
+| `/play` | Full interactive Play Arena (`RoundTimeline` + `PlayConsole` with Live Base Sepolia & Browser ZK Sandbox modes) |
+| `/chains` | Detailed destination & Reactive Lasna oracle dossiers with explorer links |
+| `/how-it-works` | Four-beat cryptographic walkthrough (Join → Seal → Throw → Claim & Vanish) |
+| `/proof` | Verifiable Round #2 Proof of Loop with on-chain tx hashes, stealth address, and 4 unlinkable wallets |
+| `*` | Themed 404 page with navigation back to `/` and `/play` |
+
+Three switchable themes across every route (animated with Motion `AnimatePresence`, magnetic cursor, and `prefers-reduced-motion` support):
 
 1. **Sonar Abyss (Default):** Deep-sea bathymetric sonar sweep across ocean bearings and the Reactive Lasna oracle hub, paired with cyan/emerald telemetry and bioluminescent typography.
 2. **Paper Heist:** Midnight architectural blueprint grid with a rotating sketched vault dial, crimson wax-seal ZK envelope, dashed heist trajectory, and chalk-gold serif accents.
 3. **Signal Static:** Full-bleed CRT broadcast atmosphere with procedural phosphor snow, live dual-chain carrier waveforms, subtle scanlines, and phosphor-green typography.
 
-| Sonar Abyss (Default) | Paper Heist | Signal Static |
+| Home (`/`, Sonar Abyss) | Play Arena (`/play`, Sonar Abyss) |
+| :---: | :---: |
+| ![Home](./docs/chainseek-v4-home.png) | ![Play Arena](./docs/chainseek-v4-play.png) |
+
+| Sonar Abyss | Paper Heist | Signal Static |
 | :---: | :---: | :---: |
 | ![Sonar Abyss](./docs/chainseek-v3-sonar.png) | ![Paper Heist](./docs/chainseek-v3-heist.png) | ![Signal Static](./docs/chainseek-v3-static.png) |
 
