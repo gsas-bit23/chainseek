@@ -30,6 +30,13 @@ contract ChainSeekReactive is AbstractReactive {
         uint256 destinationCount
     );
 
+    event DestinationAdded(
+        uint256 indexed idx,
+        uint256 indexed chainId,
+        address vault,
+        string name
+    );
+
     event TreasureDispatched(
         uint256 indexed roundId,
         uint8 winningChainIdx,
@@ -43,9 +50,9 @@ contract ChainSeekReactive is AbstractReactive {
     uint256 public constant ROUND_CLOSED_TOPIC_0 =
         uint256(keccak256("RoundClosed(uint256,uint256,uint256,uint256,uint256)"));
 
-    /// @notice Callback gas limits (>= 100,000 minimum required by Reactive Network).
-    uint64 public constant TREASURE_CALLBACK_GAS_LIMIT = 300_000;
-    uint64 public constant SETTLE_CALLBACK_GAS_LIMIT = 300_000;
+    /// @notice Callback gas limits (>= 100,000 minimum; 500,000 leaves generous headroom after proxy overhead).
+    uint64 public constant TREASURE_CALLBACK_GAS_LIMIT = 500_000;
+    uint64 public constant SETTLE_CALLBACK_GAS_LIMIT = 500_000;
 
     address public owner;
     bool public configured;
@@ -121,6 +128,27 @@ contract ChainSeekReactive is AbstractReactive {
 
     function destinationCount() external view returns (uint256) {
         return destinations.length;
+    }
+
+    /// @notice Optional owner hook to append an additional supported destination chain later
+    ///         (e.g., adding Ethereum Sepolia after an initial Base Sepolia + Lasna deploy).
+    function addDestination(
+        uint256 destChainId_,
+        address destVault_,
+        string calldata destName_
+    ) external onlyOwner {
+        if (destChainId_ == 0 || destVault_ == address(0) || destinations.length >= type(uint8).max) {
+            revert InvalidConfiguration();
+        }
+        uint256 idx = destinations.length;
+        destinations.push(
+            DestinationChain({
+                chainId: destChainId_,
+                vault: destVault_,
+                name: destName_
+            })
+        );
+        emit DestinationAdded(idx, destChainId_, destVault_, destName_);
     }
 
     function coverDebt() external {

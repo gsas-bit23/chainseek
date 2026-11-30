@@ -1,0 +1,72 @@
+{
+  "deployedAt": "2026-11-30T04:14:05.029Z",
+  "deployer": "0x1B3A608e0C2b5D6EaE7eddF566EF4bB487baD78d",
+  "zkLevel": "Phase 1 — Full ZK (Semaphore v4 Groth16)",
+  "destinations": [
+    {
+      "idx": 0,
+      "chainId": 84532,
+      "name": "Base Sepolia",
+      "vault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4"
+    },
+    {
+      "idx": 1,
+      "chainId": 11155111,
+      "name": "Ethereum Sepolia",
+      "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b"
+    },
+    {
+      "idx": 2,
+      "chainId": 5318007,
+      "name": "Reactive Lasna",
+      "vault": "0x9feb83efb6a57f636348101739b359c9c8866194"
+    }
+  ],
+  "networks": {
+    "baseSepolia": {
+      "chainId": 84532,
+      "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
+      "semaphoreV4": "0x8A1fd199516489B0Fb7153EB5f075cDAC83c693D",
+      "chainSeekGame": "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
+      "treasureVault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4"
+    },
+    "ethSepolia": {
+      "chainId": 11155111,
+      "callbackProxy": "0xAa14d9Cd0f788Ca23d11805986C1d8bd035D23b4",
+      "treasureVault": "0x1d953612419e91f171b84ec3e211733b70b8278b"
+    },
+    "lasna": {
+      "chainId": 5318007,
+      "systemContract": "0x8888888888888888888888888888888888888888",
+      "chainSeekReactive": "0xcb3044e3a6148f98af250e4b451cb3846c9ca968",
+      "treasureVault": "0x9feb83efb6a57f636348101739b359c9c8866194"
+    }
+  },
+  "deployTxs": {
+    "chainSeekReactive": "0x21c60c66574722c0f23d2fdf02826ed89bb494b3dbaee25b7f81872df1df62b3",
+    "rscReserveDeposit": "0x61a6e1cf05a467e85dc771be9e81542dc0a9a997e2a36c39eebe3dcdba40daa4",
+    "chainSeekGame": "0xb132cf56a152208fb247a9baee014e65a638e1a4ae292157a7587c6ed9d1afbd",
+    "vaultBase": "0xf2714539091d3311a3f16c963b43e83e8671e0eaa66aa91f60a6e825cb1873fc",
+    "vaultEth": "0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
+    "vaultLasna": "0x5bc43a7d7e6f4d190218d60b0354feba3aea80f74c26e32a14c616076ecf2cf1",
+    "configureAndSubscribe": "0x1a772a7dd569cde6399b1baac46aec88f8810058b340be4b769c2f6983372f82",
+    "reserveFundingTxs": {
+      "baseGameProxy": {
+        "depositToTx": "0x499ff5fc100054b90a3626ff7f6833681c494ea2aca739a643a7b6efbaa6482c",
+        "directTopupTx": "0xe5b3324730a60331928feaab02bdac88406a4dea269de5ac93852a2d1c83df82"
+      },
+      "baseVaultProxy": {
+        "depositToTx": "0x28545316401213d6bc00b47d450f89640ddaf300d61b35a4e048077ecd2b3f1e",
+        "directTopupTx": "0x07a4ff19c6642e32cf5276a84abf88a164c0953f06e3c9944ac903b28c255b62"
+      },
+      "lasnaVaultProxy": {
+        "depositToTx": "0x30fb2e9d615504da457e16f8a708e3dd3aac599b7cac21b269d5a9e5672b9752",
+        "directTopupTx": "0xcadf8a0fac22a21af10c89474fdfb31fd920875ce7cbcf2cee5d198eca3d2849"
+      },
+      "ethVaultProxy": {
+        "depositToTx": "0x2635897394cbb5522276b4027e2de43e5917e0e62669c0ef30a1fb09b964a815",
+        "directTopupTx": "0xe865780dac3380c322d0cb502eb7f2e2a211ef8e0918430c1040fbad65c1410c"
+      }
+    }
+  }
+}

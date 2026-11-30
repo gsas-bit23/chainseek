@@ -58,11 +58,21 @@ export const SEMAPHORE_V4_BASE_SEPOLIA = "0x8A1fd199516489B0Fb7153EB5f075cDAC83c
 export const REACTIVE_SYSTEM_CONTRACT = "0x8888888888888888888888888888888888888888";
 
 export const DEPLOYED = {
-  gameAddress: (import.meta.env.VITE_GAME_ADDRESS as string | undefined) || "",
-  rscAddress: (import.meta.env.VITE_RSC_ADDRESS as string | undefined) || "",
-  vaultBase: (import.meta.env.VITE_VAULT_BASE as string | undefined) || "",
-  vaultEth: (import.meta.env.VITE_VAULT_ETH as string | undefined) || "",
-  vaultLasna: (import.meta.env.VITE_VAULT_LASNA as string | undefined) || "",
+  gameAddress:
+    (import.meta.env.VITE_GAME_ADDRESS as string | undefined) ||
+    "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
+  rscAddress:
+    (import.meta.env.VITE_RSC_ADDRESS as string | undefined) ||
+    "0xcb3044e3a6148f98af250e4b451cb3846c9ca968",
+  vaultBase:
+    (import.meta.env.VITE_VAULT_BASE as string | undefined) ||
+    "0x0f4eec041c6a577d586a506b99fe476508fd91e4",
+  vaultEth:
+    (import.meta.env.VITE_VAULT_ETH as string | undefined) ||
+    "0x1d953612419e91f171b84ec3e211733b70b8278b",
+  vaultLasna:
+    (import.meta.env.VITE_VAULT_LASNA as string | undefined) ||
+    "0x9feb83efb6a57f636348101739b359c9c8866194",
 };
 
 export const BASE_SEPOLIA_CHAIN = baseSepolia;

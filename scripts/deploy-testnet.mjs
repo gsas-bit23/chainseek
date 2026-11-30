@@ -3,9 +3,9 @@
  * ChainSeek — Live Testnet Deployer (Reactive Omni 4-step Deployment Order)
  *
  * Networks (TESTNET ONLY):
- *   - Reactive Lasna (5318007): ChainSeekReactive + TreasureVault[2]
- *   - Base Sepolia (84532):     ChainSeekGame (pointing to official Semaphore v4 0x8A1f...93D) + TreasureVault[0]
- *   - Ethereum Sepolia (11155111): TreasureVault[1]
+ *   - Reactive Lasna (5318007):    ChainSeekReactive + TreasureVault
+ *   - Base Sepolia (84532):        ChainSeekGame (official Semaphore v4 0x8A1f...93D) + TreasureVault
+ *   - Ethereum Sepolia (11155111): TreasureVault (included automatically when Eth Sepolia ETH >= 0.005, or skip with --no-sepolia)
  *
  * Reads PRIVATE_KEY from WALLET_ENV (default /workspace/hackathon-notes/chainseek-wallet.env) without ever logging it.
  */
@@ -65,6 +65,7 @@ function loadArtifact(file, name) {
 const DEPOSIT_TO_ABI = parseAbi(["function depositTo(address receiver) external payable"]);
 
 async function main() {
+  const forceNoSepolia = process.argv.includes("--no-sepolia");
   const account = privateKeyToAccount(loadPrivateKey());
   console.log(`Deployer address: ${account.address}`);
 
@@ -83,54 +84,66 @@ async function main() {
     eth.pub.getBalance({ address: account.address }),
   ]);
 
-  console.log(`Balances:`);
+  console.log("Balances:");
   console.log(`  Reactive Lasna:   ${formatEther(balLasna)} lREACT`);
   console.log(`  Base Sepolia:     ${formatEther(balBase)} ETH`);
   console.log(`  Ethereum Sepolia: ${formatEther(balEth)} ETH`);
 
-  if (balLasna < parseEther("0.5") || balBase < parseEther("0.005") || balEth < parseEther("0.003")) {
-    throw new Error(
-      "Insufficient testnet balances. Fund Base Sepolia ETH, Ethereum Sepolia ETH, and convert >=0.05 ETH to lREACT first (see scripts/fund-lreact.mjs)."
-    );
+  if (balLasna < parseEther("2") || balBase < parseEther("0.04")) {
+    throw new Error("Insufficient Lasna lREACT or Base Sepolia ETH for deployment + reserves.");
   }
+
+  const includeSepolia = !forceNoSepolia && balEth >= parseEther("0.005");
+  console.log(`Destination mode: ${includeSepolia ? "3 chains (Base Sepolia + Ethereum Sepolia + Reactive Lasna)" : "2 chains (Base Sepolia + Reactive Lasna; Ethereum Sepolia optional)"}`);
 
   const rscArt = loadArtifact("ChainSeekReactive.sol", "ChainSeekReactive");
   const gameArt = loadArtifact("ChainSeekGame.sol", "ChainSeekGame");
   const vaultArt = loadArtifact("TreasureVault.sol", "TreasureVault");
 
+  const feeOpts = async (clients) => {
+    if (clients === lasna) {
+      const gp = await lasna.pub.getGasPrice();
+      return { gasPrice: gp > 0n ? gp : 100_000_000_000n };
+    }
+    return {};
+  };
+
   const deployOn = async (clients, art, args = [], value = 0n) => {
-    const hash = await clients.wal.deployContract({ abi: art.abi, bytecode: art.bytecode, args, value });
+    const fees = await feeOpts(clients);
+    const hash = await clients.wal.deployContract({ abi: art.abi, bytecode: art.bytecode, args, value, ...fees });
     const receipt = await clients.pub.waitForTransactionReceipt({ hash });
     return { address: receipt.contractAddress, txHash: hash };
   };
 
-  // STEP 1: Deploy RSC on Reactive Lasna (payable constructor)
+  // STEP 1: Deploy RSC on Reactive Lasna (payable constructor) + deposit reserves
   console.log("\n[1/4] Deploying ChainSeekReactive on Reactive Lasna (5318007)...");
-  const rsc = await deployOn(lasna, rscArt, [], parseEther("0.2"));
+  const rsc = await deployOn(lasna, rscArt, [], parseEther("0.3"));
   console.log(`  ChainSeekReactive: ${rsc.address} (tx ${rsc.txHash})`);
 
-  // Deposit lREACT reserves for RSC on System Contract 0x8888...8888
   const rscDepositTx = await lasna.wal.writeContract({
     address: CONFIG.lasna.proxy,
     abi: DEPOSIT_TO_ABI,
     functionName: "depositTo",
     args: [rsc.address],
-    value: parseEther("0.5"),
+    value: parseEther("2.0"),
+    ...(await feeOpts(lasna)),
   });
   await lasna.pub.waitForTransactionReceipt({ hash: rscDepositTx });
+  console.log(`  Funded RSC reserves (2.0 lREACT via depositTo): ${rscDepositTx}`);
 
-  // STEP 2: Deploy ChainSeekGame on Base Sepolia + TreasureVaults on all 3 chains
-  console.log("\n[2/4] Deploying ChainSeekGame (Base Sepolia) & 3x TreasureVault...");
+  // STEP 2: Deploy ChainSeekGame on Base Sepolia + TreasureVaults on active chains
+  const numChains = includeSepolia ? 3n : 2n;
+  console.log(`\n[2/4] Deploying ChainSeekGame (Base Sepolia, numChains=${numChains}) & TreasureVaults...`);
   const game = await deployOn(base, gameArt, [
     CONFIG.baseSepolia.proxy,
     rsc.address,
     CONFIG.baseSepolia.semaphoreV4,
     parseEther("0.0005"),
-    3n,
-    120n,
+    numChains,
+    90n, // 90s timestamp-based reveal window (safe for Base Sepolia 200ms blocks & Eth Sepolia 12s blocks)
     true,
   ]);
-  console.log(`  ChainSeekGame (Base Sepolia):       ${game.address} (tx ${game.txHash})`);
+  console.log(`  ChainSeekGame (Base Sepolia):      ${game.address} (tx ${game.txHash})`);
 
   const vaultBase = await deployOn(base, vaultArt, [
     CONFIG.baseSepolia.proxy,
@@ -138,15 +151,18 @@ async function main() {
     "Base Sepolia",
     parseEther("0.00001"),
   ]);
-  console.log(`  TreasureVault[0] (Base Sepolia):    ${vaultBase.address} (tx ${vaultBase.txHash})`);
+  console.log(`  TreasureVault (Base Sepolia):      ${vaultBase.address} (tx ${vaultBase.txHash})`);
 
-  const vaultEth = await deployOn(eth, vaultArt, [
-    CONFIG.ethSepolia.proxy,
-    rsc.address,
-    "Ethereum Sepolia",
-    parseEther("0.00001"),
-  ]);
-  console.log(`  TreasureVault[1] (Eth Sepolia):     ${vaultEth.address} (tx ${vaultEth.txHash})`);
+  let vaultEth = null;
+  if (includeSepolia) {
+    vaultEth = await deployOn(eth, vaultArt, [
+      CONFIG.ethSepolia.proxy,
+      rsc.address,
+      "Ethereum Sepolia",
+      parseEther("0.00001"),
+    ]);
+    console.log(`  TreasureVault (Ethereum Sepolia):  ${vaultEth.address} (tx ${vaultEth.txHash})`);
+  }
 
   const vaultLasna = await deployOn(lasna, vaultArt, [
     CONFIG.lasna.proxy,
@@ -154,10 +170,21 @@ async function main() {
     "Reactive Lasna",
     parseEther("0.001"),
   ]);
-  console.log(`  TreasureVault[2] (Reactive Lasna):  ${vaultLasna.address} (tx ${vaultLasna.txHash})`);
+  console.log(`  TreasureVault (Reactive Lasna):    ${vaultLasna.address} (tx ${vaultLasna.txHash})`);
 
   // STEP 3: Configure & subscribe RSC on Lasna
   console.log("\n[3/4] Configuring & subscribing ChainSeekReactive on Lasna...");
+  const destinations = includeSepolia
+    ? [
+        { idx: 0, chainId: 84532, name: "Base Sepolia", vault: vaultBase.address },
+        { idx: 1, chainId: 11155111, name: "Ethereum Sepolia", vault: vaultEth.address },
+        { idx: 2, chainId: 5318007, name: "Reactive Lasna", vault: vaultLasna.address },
+      ]
+    : [
+        { idx: 0, chainId: 84532, name: "Base Sepolia", vault: vaultBase.address },
+        { idx: 1, chainId: 5318007, name: "Reactive Lasna", vault: vaultLasna.address },
+      ];
+
   const subTx = await lasna.wal.writeContract({
     address: rsc.address,
     abi: rscArt.abi,
@@ -165,37 +192,50 @@ async function main() {
     args: [
       84532n,
       game.address,
-      [84532n, 11155111n, 5318007n],
-      [vaultBase.address, vaultEth.address, vaultLasna.address],
-      ["Base Sepolia", "Ethereum Sepolia", "Reactive Lasna"],
+      destinations.map((d) => BigInt(d.chainId)),
+      destinations.map((d) => d.vault),
+      destinations.map((d) => d.name),
     ],
+    ...(await feeOpts(lasna)),
   });
   await lasna.pub.waitForTransactionReceipt({ hash: subTx });
   console.log(`  configureAndSubscribe tx: ${subTx}`);
 
-  // STEP 4: Fund callback proxy reserves via depositTo() on each destination chain
-  console.log("\n[4/4] Funding callback reserves via proxy.depositTo() on all 3 chains...");
-  for (const [label, clients, proxy, target, amt] of [
-    ["Base ChainSeekGame", base, CONFIG.baseSepolia.proxy, game.address, parseEther("0.002")],
-    ["Base TreasureVault", base, CONFIG.baseSepolia.proxy, vaultBase.address, parseEther("0.001")],
-    ["Eth TreasureVault", eth, CONFIG.ethSepolia.proxy, vaultEth.address, parseEther("0.002")],
-    ["Lasna TreasureVault", lasna, CONFIG.lasna.proxy, vaultLasna.address, parseEther("0.2")],
-  ]) {
-    const h = await clients.wal.writeContract({
+  // STEP 4: Fund callback proxy reserves (depositTo) + direct ETH/lREACT beacon balances
+  console.log("\n[4/4] Funding callback reserves (depositTo) & direct beacon balances...");
+  const reserveFundingTxs = {};
+
+  const fundPairs = [
+    ["baseGameProxy", base, CONFIG.baseSepolia.proxy, game.address, parseEther("0.015"), parseEther("0.002")],
+    ["baseVaultProxy", base, CONFIG.baseSepolia.proxy, vaultBase.address, parseEther("0.01"), parseEther("0.001")],
+    ["lasnaVaultProxy", lasna, CONFIG.lasna.proxy, vaultLasna.address, parseEther("1.0"), parseEther("0.1")],
+  ];
+  if (includeSepolia && vaultEth) {
+    fundPairs.push(["ethVaultProxy", eth, CONFIG.ethSepolia.proxy, vaultEth.address, parseEther("0.008"), parseEther("0.0005")]);
+  }
+
+  for (const [key, clients, proxy, target, proxyAmt, directAmt] of fundPairs) {
+    const fees = await feeOpts(clients);
+    const hProxy = await clients.wal.writeContract({
       address: proxy,
       abi: DEPOSIT_TO_ABI,
       functionName: "depositTo",
       args: [target],
-      value: amt,
+      value: proxyAmt,
+      ...fees,
     });
-    await clients.pub.waitForTransactionReceipt({ hash: h });
-    console.log(`  Funded ${label} callback reserves (${formatEther(amt)}): ${h}`);
+    await clients.pub.waitForTransactionReceipt({ hash: hProxy });
+    const hDirect = await clients.wal.sendTransaction({ to: target, value: directAmt, ...fees });
+    await clients.pub.waitForTransactionReceipt({ hash: hDirect });
+    reserveFundingTxs[key] = { depositToTx: hProxy, directTopupTx: hDirect };
+    console.log(`  Funded ${key}: depositTo=${formatEther(proxyAmt)} (${hProxy}), direct=${formatEther(directAmt)} (${hDirect})`);
   }
 
   const out = {
     deployedAt: new Date().toISOString(),
     deployer: account.address,
-    zkLevel: "Phase 1 — Full ZK (Semaphore v4)",
+    zkLevel: "Phase 1 — Full ZK (Semaphore v4 Groth16)",
+    destinations,
     networks: {
       baseSepolia: {
         chainId: 84532,
@@ -204,11 +244,13 @@ async function main() {
         chainSeekGame: game.address,
         treasureVault: vaultBase.address,
       },
-      ethSepolia: {
-        chainId: 11155111,
-        callbackProxy: CONFIG.ethSepolia.proxy,
-        treasureVault: vaultEth.address,
-      },
+      ethSepolia: includeSepolia
+        ? {
+            chainId: 11155111,
+            callbackProxy: CONFIG.ethSepolia.proxy,
+            treasureVault: vaultEth.address,
+          }
+        : null,
       lasna: {
         chainId: 5318007,
         systemContract: CONFIG.lasna.proxy,
@@ -221,9 +263,10 @@ async function main() {
       rscReserveDeposit: rscDepositTx,
       chainSeekGame: game.txHash,
       vaultBase: vaultBase.txHash,
-      vaultEth: vaultEth.txHash,
+      vaultEth: vaultEth?.txHash || null,
       vaultLasna: vaultLasna.txHash,
       configureAndSubscribe: subTx,
+      reserveFundingTxs,
     },
   };
 

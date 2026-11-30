@@ -11,13 +11,13 @@ import { IPayable } from "@reactive/src/interfaces/IPayable.sol";
 ///         and drops an on-chain treasure beacon to a fresh one-time stealth address.
 contract TreasureVault is AbstractCallback {
     struct TreasureRecord {
-        uint256 roundId;
         address stealthRecipient;
-        bytes32 treasureHash;
-        uint256 timestamp;
-        uint256 blockNumber;
-        uint256 bountyPaid;
+        uint48 timestamp;
+        uint40 blockNumber;
         bool landed;
+        bytes32 treasureHash;
+        uint128 roundId;
+        uint128 bountyPaid;
     }
 
     error OnlyOwner();
@@ -88,13 +88,13 @@ contract TreasureVault is AbstractCallback {
             : 0;
 
         treasures[roundId] = TreasureRecord({
-            roundId: roundId,
             stealthRecipient: stealthRecipient,
+            timestamp: uint48(block.timestamp),
+            blockNumber: uint40(block.number),
+            landed: true,
             treasureHash: treasureHash,
-            timestamp: block.timestamp,
-            blockNumber: block.number,
-            bountyPaid: plannedBounty,
-            landed: true
+            roundId: uint128(roundId),
+            bountyPaid: uint128(plannedBounty)
         });
 
         totalLandings += 1;

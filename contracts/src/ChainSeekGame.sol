@@ -155,6 +155,7 @@ contract ChainSeekGame is AbstractCallback {
     );
 
     event DefaultZkModeUpdated(bool enabled);
+    event DefaultNumChainsUpdated(uint256 numChains);
     event RevealDurationUpdated(uint256 revealDurationSeconds);
 
     // -------------------------------------------------------------------------
@@ -257,6 +258,12 @@ contract ChainSeekGame is AbstractCallback {
         if (durationSeconds == 0) revert InvalidConfig();
         revealDurationSeconds = durationSeconds;
         emit RevealDurationUpdated(durationSeconds);
+    }
+
+    function setDefaultNumChains(uint256 numChains_) external onlyOwner {
+        if (numChains_ < 2 || numChains_ > type(uint8).max) revert InvalidConfig();
+        defaultNumChains = numChains_;
+        emit DefaultNumChainsUpdated(numChains_);
     }
 
     function coverDebt() external {
