@@ -10,12 +10,12 @@ interface RoundTimelineProps {
   winningChainName: string | null;
 }
 
-const STEPS: { key: string; label: string; sub: string; icon: React.ReactNode }[] = [
-  { key: "Open", label: "Anonymous Bets", sub: "Join + Groth16", icon: <Lock size={13} /> },
-  { key: "Closed", label: "RoundClosed", sub: "Base Sepolia Seed", icon: <CircleDot size={13} /> },
-  { key: "React", label: "Lasna Oracle", sub: "Omni Callbacks", icon: <Radio size={13} /> },
-  { key: "Settled", label: "Treasure Landed", sub: "Reveal Window", icon: <Sparkles size={13} /> },
-  { key: "Finalized", label: "Claimed", sub: "Fresh Payout", icon: <Trophy size={13} /> },
+const STEPS: { key: string; label: string; icon: React.ReactNode }[] = [
+  { key: "Open", label: "Bets", icon: <Lock size={13} /> },
+  { key: "Closed", label: "Closed", icon: <CircleDot size={13} /> },
+  { key: "React", label: "Lasna", icon: <Radio size={13} /> },
+  { key: "Settled", label: "Settled", icon: <Sparkles size={13} /> },
+  { key: "Finalized", label: "Claimed", icon: <Trophy size={13} /> },
 ];
 
 function stateToIndex(state: RoundStateLabel): number {
@@ -31,9 +31,9 @@ export const RoundTimeline: React.FC<RoundTimelineProps> = ({ roundId, state, th
   return (
     <div className={`timeline hud timeline--${theme}`} aria-label={`Round ${roundId} lifecycle`}>
       <div className="timeline__header mono">
-        <span className="timeline__title">Round #{roundId} Autonomous Lifecycle</span>
+        <span className="timeline__title">Round #{roundId}</span>
         <span className="timeline__status">
-          {winningChainName ? `Winner: ${winningChainName}` : `Phase: ${state}`}
+          {winningChainName ? `Winner: ${winningChainName}` : state}
         </span>
       </div>
       <div className="timeline__track">
@@ -44,18 +44,15 @@ export const RoundTimeline: React.FC<RoundTimelineProps> = ({ roundId, state, th
             <motion.div
               key={s.key}
               className={`timeline__step ${isDone ? "is-done" : ""} ${isCurrent ? "is-current" : ""}`}
-              initial={{ opacity: 0, y: 6 }}
+              initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.04 }}
+              transition={{ delay: idx * 0.03 }}
             >
               <div className="timeline__node">
                 {isDone ? <Check size={13} /> : s.icon}
                 {isCurrent && <span className="timeline__pulse" />}
               </div>
-              <div className="timeline__meta">
-                <div className="timeline__label">{s.label}</div>
-                <div className="timeline__sub mono">{s.sub}</div>
-              </div>
+              <div className="timeline__label">{s.label}</div>
             </motion.div>
           );
         })}

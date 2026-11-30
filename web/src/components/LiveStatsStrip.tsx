@@ -18,7 +18,7 @@ export const LiveStatsStrip: React.FC<LiveStatsStripProps> = ({ round, mode }) =
 
   if (typeof round.roundId === "number" && round.roundId > 0 && round.state) {
     cells.push({
-      label: mode === "live" ? "Live round" : "Sandbox round",
+      label: mode === "live" ? "Round" : "Sandbox",
       value: `#${round.roundId} · ${round.state}`,
       accent: round.state === "Open" ? "secondary" : "primary",
     });
@@ -26,7 +26,7 @@ export const LiveStatsStrip: React.FC<LiveStatsStripProps> = ({ round, mode }) =
 
   if (typeof round.potWei === "bigint") {
     cells.push({
-      label: "Prize pot",
+      label: "Pot",
       value: `${formatEther(round.potWei)} ETH`,
       accent: "gold",
     });
@@ -34,30 +34,22 @@ export const LiveStatsStrip: React.FC<LiveStatsStripProps> = ({ round, mode }) =
 
   if (typeof round.memberCount === "number") {
     cells.push({
-      label: "Anonymity set",
-      value: `${round.memberCount} ${round.memberCount === 1 ? "ID" : "IDs"}`,
+      label: "Members",
+      value: `${round.memberCount}`,
     });
   }
 
   if (typeof round.betCount === "number") {
     cells.push({
-      label: "Sealed bets",
+      label: "Bets",
       value: `${round.betCount}`,
-    });
-  }
-
-  if (typeof round.zkMode === "boolean") {
-    cells.push({
-      label: "Proof mode",
-      value: round.zkMode ? "Semaphore v4" : "Commit-Reveal",
-      accent: "primary",
     });
   }
 
   if (cells.length === 0) return null;
 
   return (
-    <section className="live-stats" aria-label="Live protocol telemetry">
+    <section className="live-stats" aria-label="Live round stats">
       <div className="landing-container">
         <div
           className="live-stats__grid"

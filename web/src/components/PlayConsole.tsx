@@ -1,15 +1,17 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import { formatEther } from "viem";
 import {
+  ArrowRight,
   ExternalLink,
+  HelpCircle,
   KeyRound,
   Lock,
   RefreshCw,
-  Shield,
   Sparkles,
   Unlock,
-  Waves,
+  Wallet,
 } from "lucide-react";
 import { TARGET_CHAINS } from "../config/chains";
 import type { ChainSeekGameController, ThemeId } from "../types/theme";
@@ -20,78 +22,52 @@ interface PlayConsoleProps {
   reducedMotion: boolean;
 }
 
-const LABELS: Record<
-  ThemeId,
-  {
-    step1: string;
-    step2: string;
-    step3: string;
-    pickLabel: string;
-    betCta: string;
-    closeCta: string;
-    feedTitle: string;
-  }
-> = {
-  sonar: {
-    step1: "Acoustic Identity & Dive Deposit",
-    step2: "Seal Trench Pick (Semaphore v4 Groth16)",
-    step3: "Surface & Claim Treasury",
-    pickLabel: "Choose destination for your hidden ZK drop",
-    betCta: "Prove Groth16 & Sink Sealed Bet",
-    closeCta: "Close Round & Trigger Abyssal Throw",
-    feedTitle: "Sonar Telemetry Log",
-  },
-  heist: {
-    step1: "Forged Alias & Vault Buy-In",
-    step2: "Wax-Seal Blueprint Envelope (Groth16)",
-    step3: "Crack Winning Vault & Collect Loot",
-    pickLabel: "Mark target vault on your sealed blueprint",
-    betCta: "Stamp Groth16 Seal & Slide Envelope",
-    closeCta: "Close Round & Dispatch Reactive Throw",
-    feedTitle: "Heist Operations Ledger",
-  },
-  static: {
-    step1: "Ghost Signal ID & Channel Entry",
-    step2: "Encrypt Channel Glyph (Groth16)",
-    step3: "Lock Signal & Extract Payout",
-    pickLabel: "Tune target broadcast channel",
-    betCta: "Generate Groth16 & Broadcast Cipher",
-    closeCta: "Close Round & Trigger Static Lock",
-    feedTitle: "CRT Signal Intercepts",
-  },
-};
+const Tip: React.FC<{ text: string }> = ({ text }) => (
+  <span className="info-tip" title={text} aria-label={text}>
+    <HelpCircle size={13} />
+  </span>
+);
 
 export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMotion }) => {
   const { round, latestBet } = game;
-  const copy = LABELS[theme];
 
   return (
     <div className="console-grid">
-      {/* LEFT: Live Contract Config (if Live) + Step 1 + Step 2 */}
+      {/* LEFT COLUMN: Live Contract (when live) + Join + Seal Bet */}
       <div className="console-col">
         {game.mode === "live" && (
-          <motion.div className={`panel hud panel--${theme}`} layout>
+          <motion.div className={`panel panel--compact hud panel--${theme}`} layout>
             <div className="panel__head">
               <span className="panel__title">
-                <Waves size={15} className="panel__icon" /> Live Base Sepolia Contract
+                Contract
+                <Tip text="Live ChainSeekGame contract on Base Sepolia (84532)." />
               </span>
-              <motion.button
-                type="button"
-                className="btn btn--ghost btn--sm"
-                onClick={() => void game.refreshLiveRound()}
-                whileHover={reducedMotion ? undefined : { scale: 1.03 }}
-                whileTap={{ scale: 0.96 }}
-                data-magnetic="true"
-              >
-                <RefreshCw size={13} /> Sync On-Chain
-              </motion.button>
+              <div className="panel__head-actions">
+                {!game.walletAddr && (
+                  <button
+                    type="button"
+                    className="btn btn--primary btn--sm"
+                    onClick={() => void game.connectWallet()}
+                    data-magnetic="true"
+                  >
+                    <Wallet size={13} /> Connect
+                  </button>
+                )}
+                <motion.button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => void game.refreshLiveRound()}
+                  whileTap={{ scale: 0.96 }}
+                  data-magnetic="true"
+                >
+                  <RefreshCw size={13} /> Sync
+                </motion.button>
+              </div>
             </div>
-            <label className="field-label mono" htmlFor="game-address-input">
-              ChainSeekGame (Base Sepolia 84532)
-            </label>
-            <div className="inline-input-row">
+            <div className="inline-input-row inline-input-row--tight">
               <input
                 id="game-address-input"
+                aria-label="ChainSeekGame address on Base Sepolia"
                 className="field-input mono"
                 value={game.gameAddress}
                 onChange={(e) => game.setGameAddress(e.target.value)}
@@ -104,90 +80,90 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                 rel="noreferrer"
                 data-magnetic="true"
               >
-                BaseScan <ExternalLink size={12} />
+                Explorer <ExternalLink size={12} />
               </a>
             </div>
             {round.state === "Finalized" && (
               <p className="field-hint">
-                Live Round #{round.roundId} is finalized on-chain. Switch to{" "}
+                Round #{round.roundId} finalized.{" "}
                 <button
                   type="button"
                   className="inline-link-btn"
                   onClick={() => game.setMode("sandbox")}
                 >
-                  Browser ZK Sandbox
-                </button>{" "}
-                to interactively join, prove a real Semaphore v4 Groth16 bet in WASM, close, and claim right now.
+                  Try Browser ZK Sandbox
+                </button>
               </p>
             )}
           </motion.div>
         )}
 
-        {/* STEP 1 */}
+        {/* STEP 1: JOIN */}
         <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
               <span className="panel__step mono">01</span>
-              <Lock size={15} className="panel__icon" /> {copy.step1}
+              <Lock size={15} className="panel__icon" /> Join
+              <Tip text="Deposits the uniform 0.0005 ETH stake with your local Semaphore v4 commitment." />
             </span>
             <motion.button
               type="button"
               className="btn btn--ghost btn--sm"
               onClick={game.handleRegenerateIdentity}
-              whileHover={reducedMotion ? undefined : { scale: 1.03 }}
               whileTap={{ scale: 0.96 }}
+              title="Generate a fresh Semaphore v4 identity locally"
               data-magnetic="true"
             >
-              <KeyRound size={13} /> New Identity
+              <KeyRound size={13} /> New ID
             </motion.button>
           </div>
 
           <label className="field-label mono">
-            Semaphore v4 Identity Commitment (trapdoor stays local)
+            Identity commitment
+            <Tip text="Stored locally in your browser; your trapdoor secret is never sent on-chain." />
           </label>
           <div className="commitment-box mono">{game.identity.commitment}</div>
 
           <div className="panel__footer-row">
-            <span className="muted-note">
-              Uniform stake: <strong>{formatEther(round.betAmountWei)} ETH</strong>
-            </span>
+            <span className="muted-note mono">Stake: {formatEther(round.betAmountWei)} ETH</span>
             <motion.button
               type="button"
               className="btn btn--primary"
               onClick={() => void game.handleJoinRound()}
               disabled={round.state !== "Open" || !!game.busy}
-              whileHover={reducedMotion ? undefined : { y: -1, scale: 1.01 }}
+              whileHover={reducedMotion ? undefined : { y: -1 }}
               whileTap={{ scale: 0.97 }}
               data-magnetic="true"
             >
               {game.joinedRound
-                ? "Joined Group ✓"
+                ? "Joined ✓"
                 : round.state !== "Open"
                   ? `Round #${round.roundId} ${round.state}`
-                  : `Join Round #${round.roundId} (${formatEther(round.betAmountWei)} ETH)`}
+                  : `Join (${formatEther(round.betAmountWei)} ETH)`}
             </motion.button>
           </div>
         </motion.div>
 
-        {/* STEP 2 */}
+        {/* STEP 2: SEAL BET */}
         <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
               <span className="panel__step mono">02</span>
-              <Sparkles size={15} className="panel__icon" /> {copy.step2}
+              <Sparkles size={15} className="panel__icon" /> Bet
+              <Tip text="Proves group membership in-browser with Groth16 and submits a 248-bit sealed commitment." />
             </span>
-            <label className="zk-toggle mono">
+            <label className="zk-toggle mono" title="Toggle Semaphore v4 Groth16 vs commit-reveal (Sandbox only)">
               <input
                 type="checkbox"
                 checked={round.zkMode}
                 onChange={(e) => game.setZkModeLocal(e.target.checked)}
                 disabled={game.mode === "live"}
               />
-              <span>Full ZK Mode</span>
+              <span>ZK Proof</span>
             </label>
           </div>
 
-          <label className="field-label mono">{copy.pickLabel}</label>
+          <label className="field-label mono">Target chain</label>
           <div className="chain-select-grid">
             {TARGET_CHAINS.map((c) => {
               const active = game.selectedChain === c.idx;
@@ -198,7 +174,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                   type="button"
                   className={`chain-choice ${active ? "is-selected" : ""} ${isWinner ? "is-winner" : ""}`}
                   onClick={() => game.setSelectedChain(c.idx)}
-                  whileHover={reducedMotion ? undefined : { y: -2 }}
+                  whileHover={reducedMotion ? undefined : { y: -1 }}
                   whileTap={{ scale: 0.97 }}
                   data-magnetic="true"
                 >
@@ -214,7 +190,8 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
           </div>
 
           <label className="field-label mono" htmlFor="payout-recipient-input">
-            Fresh Payout Recipient Address (unlinkable to deposit wallet)
+            Payout address
+            <Tip text="Use a fresh address unlinkable to your deposit wallet." />
           </label>
           <div className="inline-input-row">
             <input
@@ -228,6 +205,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
               className="btn btn--ghost btn--sm"
               onClick={game.regenerateRecipient}
               whileTap={{ scale: 0.95 }}
+              title="Generate a random fresh address"
               data-magnetic="true"
             >
               Fresh
@@ -239,25 +217,25 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             className="btn btn--accent btn--full"
             onClick={() => void game.handleGenerateAndSubmitBet()}
             disabled={game.proving || round.state !== "Open" || !!game.busy}
-            whileHover={reducedMotion ? undefined : { y: -1, scale: 1.01 }}
+            whileHover={reducedMotion ? undefined : { y: -1 }}
             whileTap={{ scale: 0.98 }}
             data-magnetic="true"
           >
             {game.proving
-              ? "Proving Semaphore v4 Groth16 in WASM..."
+              ? "Proving Groth16..."
               : round.zkMode
-                ? copy.betCta
-                : "Submit Commit-Reveal Sealed Bet"}
+                ? "Prove & Submit Bet"
+                : "Submit Commit Bet"}
           </motion.button>
 
           {latestBet && (
             <motion.div
               className="receipt-proof mono"
-              initial={{ opacity: 0, y: 8 }}
+              initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
             >
               <div className="receipt-proof__head">
-                <span className="status-chip status-chip--ok">SEALED BET VERIFIED</span>
+                <span className="status-chip status-chip--ok">SEALED</span>
                 <span>
                   {latestBet.zkMode
                     ? `Groth16 ${latestBet.proveMs}ms · depth ${latestBet.merkleTreeDepth}`
@@ -265,15 +243,14 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                 </span>
               </div>
               <div>
-                <span className="muted-note">Hidden Pick:</span> {TARGET_CHAINS[latestBet.chainIdx]?.name} (local only)
+                <span className="muted-note">Pick:</span> {TARGET_CHAINS[latestBet.chainIdx]?.name}
               </div>
               <div>
-                <span className="muted-note">Sealed Msg (248b):</span> {latestBet.sealedMessage.slice(0, 26)}...
+                <span className="muted-note">Msg:</span> {latestBet.sealedMessage.slice(0, 24)}…
               </div>
               {latestBet.nullifier && (
                 <div>
-                  <span className="muted-note">Nullifier (scope={latestBet.roundId}):</span>{" "}
-                  {latestBet.nullifier.slice(0, 26)}...
+                  <span className="muted-note">Nullifier:</span> {latestBet.nullifier.slice(0, 24)}…
                 </div>
               )}
             </motion.div>
@@ -281,16 +258,17 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
         </motion.div>
       </div>
 
-      {/* RIGHT: Step 3 Reveal & Claim + 3-Hop Unlinkability + Activity Log */}
+      {/* RIGHT COLUMN: Close & Claim + Activity */}
       <div className="console-col">
-        {/* ROUND CONTROLS + STEP 3 */}
+        {/* STEP 3: CLOSE, REVEAL & CLAIM */}
         <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
               <span className="panel__step mono">03</span>
-              <Unlock size={15} className="panel__icon" /> {copy.step3}
+              <Unlock size={15} className="panel__icon" /> Close &amp; Claim
+              <Tip text="Close the round to trigger Reactive Lasna, then reveal & claim if your pick matched." />
             </span>
-            <span className="muted-note mono">{game.savedBets.length} local receipt(s)</span>
+            <span className="muted-note mono">{game.savedBets.length} saved</span>
           </div>
 
           <div className="action-bar">
@@ -305,7 +283,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                 data-magnetic="true"
               >
                 <Sparkles size={15} />
-                {game.mode === "sandbox" ? copy.closeCta : "Close Round on Base Sepolia"}
+                {game.mode === "sandbox" ? "Close & Trigger Throw" : "Close Round"}
               </motion.button>
             ) : game.mode === "sandbox" ? (
               <motion.button
@@ -316,7 +294,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                 whileTap={{ scale: 0.97 }}
                 data-magnetic="true"
               >
-                <RefreshCw size={14} /> Open Next Sandbox Round
+                <RefreshCw size={14} /> Next Sandbox Round
               </motion.button>
             ) : (
               <motion.button
@@ -327,16 +305,13 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                 whileTap={{ scale: 0.97 }}
                 data-magnetic="true"
               >
-                <Sparkles size={14} /> Launch Interactive Browser ZK Sandbox
+                <Sparkles size={14} /> Switch to Sandbox
               </motion.button>
             )}
           </div>
 
           {game.savedBets.length === 0 ? (
-            <p className="empty-receipt-note">
-              No local sealed bet receipts yet. Submit a sealed bet in Sandbox or Live mode—your salt and fresh payout
-              recipient stay in browser storage until you choose to reveal a winning pick.
-            </p>
+            <p className="empty-receipt-note">No local bet receipts yet.</p>
           ) : (
             <div className="receipt-list">
               {game.savedBets.slice(0, 4).map((b, idx) => {
@@ -346,10 +321,10 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                   <div className="receipt-item" key={`${b.roundId}-${idx}`}>
                     <div>
                       <strong>
-                        Round #{b.roundId} · {TARGET_CHAINS[b.chainIdx]?.name}
+                        #{b.roundId} · {TARGET_CHAINS[b.chainIdx]?.shortName}
                       </strong>
                       <div className="mono muted-note">
-                        Recipient: {b.recipient.slice(0, 10)}...{b.recipient.slice(-6)}
+                        {b.recipient.slice(0, 8)}…{b.recipient.slice(-6)}
                       </div>
                     </div>
                     <div className="receipt-item__actions">
@@ -361,7 +336,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                         whileTap={{ scale: 0.96 }}
                         data-magnetic="true"
                       >
-                        {isWin ? "Reveal & Claim!" : round.state === "Open" ? "Awaiting Settle" : "Keep Hidden"}
+                        {isWin ? "Reveal & Claim" : round.state === "Open" ? "Waiting" : "Keep Hidden"}
                       </motion.button>
                       {game.mode === "live" && isWin && round.state === "Finalized" && (
                         <motion.button
@@ -371,7 +346,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                           whileTap={{ scale: 0.96 }}
                           data-magnetic="true"
                         >
-                          Claim Payout
+                          Claim
                         </motion.button>
                       )}
                     </div>
@@ -382,37 +357,13 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
           )}
         </motion.div>
 
-        {/* 3-HOP UNLINKABILITY */}
+        {/* COMPACT ACTIVITY LOG */}
         <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
-            <span className="panel__title">
-              <Shield size={15} className="panel__icon" /> 3-Hop Zero-Knowledge Unlinkability
-            </span>
-          </div>
-          <div className="hops-grid">
-            <div className="hop-card">
-              <span className="hop-card__num mono">01</span>
-              <strong>Anonymous Join</strong>
-              <p>Uniform 0.0005 ETH stake + Semaphore v4 identity commitment enter the round LeanIMT.</p>
-            </div>
-            <div className="hop-card">
-              <span className="hop-card__num mono">02</span>
-              <strong>Relayed Groth16 Bet</strong>
-              <p>Any fresh relayer submits your BN254 proof with scope=roundId &amp; 248-bit sealed message.</p>
-            </div>
-            <div className="hop-card">
-              <span className="hop-card__num mono">03</span>
-              <strong>Fresh Payout Claim</strong>
-              <p>Only winners reveal from a fresh wallet to a 4th payout address. Losers remain private forever.</p>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* ACTIVITY LOG */}
-        <motion.div className={`panel hud panel--${theme}`} layout>
-          <div className="panel__head">
-            <span className="panel__title">{copy.feedTitle}</span>
-            <span className="muted-note mono">Base · Sepolia · Lasna</span>
+            <span className="panel__title">Activity</span>
+            <Link to="/docs/privacy" className="panel__docs-link mono" data-magnetic="true">
+              Privacy docs <ArrowRight size={12} />
+            </Link>
           </div>
           <div className="activity-feed">
             {game.logs.map((l, i) => (

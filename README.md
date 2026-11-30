@@ -145,26 +145,36 @@ Completed `2026-11-30T04:27:35Z` (full trace saved in [`deployments/testnet-loop
 
 ## Interactive Web UI — Multi-Page App (Three Animated Themes)
 
-The ChainSeek frontend (`https://chainseek.vercel.app`) is a path-routed multi-page React + Vite app with a persistent layout shell (sticky header, live/sandbox mode toggle, wallet connect, shared game state, and an always-visible theme switcher persisted in `localStorage` under `chainseek_theme`):
+The ChainSeek frontend (`https://chainseek.vercel.app`) is a path-routed multi-page React + Vite app with a slim sticky header, Live/Sandbox toggle, wallet connect, shared game state, and an always-visible theme switcher persisted in `localStorage` under `chainseek_theme`. Every public page stays minimal and scannable while long-form protocol copy lives in `/docs`:
 
 | Route | Purpose |
 | --- | --- |
-| `/` | Cinematic hero backdrop, broadcast ticker, live protocol telemetry strip, compact chain teaser, and CTAs |
-| `/play` | Full interactive Play Arena (`RoundTimeline` + `PlayConsole` with Live Base Sepolia & Browser ZK Sandbox modes) |
-| `/chains` | Detailed destination & Reactive Lasna oracle dossiers with explorer links |
-| `/how-it-works` | Four-beat cryptographic walkthrough (Join → Seal → Throw → Claim & Vanish) |
-| `/proof` | Verifiable Round #2 Proof of Loop with on-chain tx hashes, stealth address, and 4 unlinkable wallets |
-| `*` | Themed 404 page with navigation back to `/` and `/play` |
+| `/` | Quiet minimal landing hero, live round stats strip, and 3 quick tiles linking to docs |
+| `/play` | Step-by-step Play Arena (`Connect → Join → Bet → Claim`, `RoundTimeline`, and `PlayConsole`) |
+| `/proof` | Compact Round #2 on-chain evidence table with explorer links |
+| `/docs` | Documentation overview, lore, and section TOC (sticky sidebar + mobile nav) |
+| `/docs/how-it-works` | Detailed four-beat walkthrough (Join → Seal → Throw → Claim) |
+| `/docs/privacy` | Semaphore v4 Groth16 proving, nullifiers, unlinkable payouts, commit-reveal fallback, and honest limits |
+| `/docs/chains` | Chain roles and explorer reference (Base Sepolia, Ethereum Sepolia, Reactive Lasna oracle) |
+| `/docs/contracts` | Live testnet contract addresses, canonical infra, and full Round #2 Proof of Loop breakdown |
+| `/docs/faq` | Short practical Q&A (testnets, sealed bets, losing picks, Sandbox vs Live) |
+| `/chains` | Redirects (`replace`) → `/docs/chains` |
+| `/how-it-works` | Redirects (`replace`) → `/docs/how-it-works` |
+| `*` | Minimal themed 404 page with links to `/`, `/play`, and `/docs` |
 
-Three switchable themes across every route (animated with Motion `AnimatePresence`, magnetic cursor, and `prefers-reduced-motion` support):
+Three switchable themes across every route (including `/docs` and 404, animated with Motion `AnimatePresence`, magnetic cursor, and `prefers-reduced-motion` support):
 
 1. **Sonar Abyss (Default):** Deep-sea bathymetric sonar sweep across ocean bearings and the Reactive Lasna oracle hub, paired with cyan/emerald telemetry and bioluminescent typography.
 2. **Paper Heist:** Midnight architectural blueprint grid with a rotating sketched vault dial, crimson wax-seal ZK envelope, dashed heist trajectory, and chalk-gold serif accents.
 3. **Signal Static:** Full-bleed CRT broadcast atmosphere with procedural phosphor snow, live dual-chain carrier waveforms, subtle scanlines, and phosphor-green typography.
 
-| Home (`/`, Sonar Abyss) | Play Arena (`/play`, Sonar Abyss) |
+| Home (`/`) | Play (`/play`) |
 | :---: | :---: |
-| ![Home](./docs/chainseek-v4-home.png) | ![Play Arena](./docs/chainseek-v4-play.png) |
+| ![Home](./docs/chainseek-v5-home.png) | ![Play](./docs/chainseek-v5-play.png) |
+
+| Docs (`/docs`) | Proof (`/proof`) |
+| :---: | :---: |
+| ![Docs](./docs/chainseek-v5-docs.png) | ![Proof](./docs/chainseek-v5-proof.png) |
 
 | Sonar Abyss | Paper Heist | Signal Static |
 | :---: | :---: | :---: |
