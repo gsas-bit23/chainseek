@@ -143,17 +143,17 @@ Completed `2026-11-30T04:27:35Z` (full trace saved in [`deployments/testnet-loop
 
 ---
 
-## Interactive Web UI — Three Animated Themes
+## Interactive Web UI — Cinematic Game Landing Page (Three Animated Themes)
 
-The ChainSeek frontend (`https://chainseek.vercel.app`) features an always-visible theme switcher (persisted in `localStorage`, animated with Motion `AnimatePresence`, magnetic cursor, scroll-linked motion, and full `prefers-reduced-motion` support) layered cleanly over the same live Base Sepolia + Browser ZK Sandbox engine:
+The ChainSeek frontend (`https://chainseek.vercel.app`) is structured as a cinematic game landing page with a full-viewport animated hero backdrop, tilted broadcast ticker, live protocol telemetry strip, numbered destination & reactive oracle cards, story-beat walkthrough, interactive Play Arena, and verifiable Round #2 Proof of Loop—paired with an always-visible theme switcher (persisted in `localStorage`, animated with Motion `AnimatePresence`, magnetic cursor, scroll reveals, and full `prefers-reduced-motion` support):
 
-1. **Sonar Abyss (Default):** Deep-sea bathymetric sonar sweep across three glowing ocean trenches; sealed Groth16 bets sink into dark ZK silhouettes, round close ripples the seabed, and the winning trench erupts in golden light.
-2. **Paper Heist:** Hand-drawn architectural blueprint on indigo grid paper with rough pencil-sketched bank vaults, wax-sealed ZK envelopes sliding into vault slots, a self-drawing dotted thief trail, and a swinging winning vault door.
-3. **Signal Static:** Curved CRT multi-channel broadcast receiver with procedural canvas snow, scrambling cipher glyphs for sealed bets, and a chromatic glitch lock-on + scanline wipe when the treasure beacon lands.
+1. **Sonar Abyss (Default):** Deep-sea bathymetric sonar sweep across ocean bearings and the Reactive Lasna oracle hub, paired with cyan/emerald telemetry and bioluminescent typography.
+2. **Paper Heist:** Midnight architectural blueprint grid with a rotating sketched vault dial, crimson wax-seal ZK envelope, dashed heist trajectory, and chalk-gold serif accents.
+3. **Signal Static:** Full-bleed CRT broadcast atmosphere with procedural phosphor snow, live dual-chain carrier waveforms, subtle scanlines, and phosphor-green typography.
 
 | Sonar Abyss (Default) | Paper Heist | Signal Static |
 | :---: | :---: | :---: |
-| ![Sonar Abyss](./docs/chainseek-sonar-abyss.png) | ![Paper Heist](./docs/chainseek-paper-heist.png) | ![Signal Static](./docs/chainseek-signal-static.png) |
+| ![Sonar Abyss](./docs/chainseek-v3-sonar.png) | ![Paper Heist](./docs/chainseek-v3-heist.png) | ![Signal Static](./docs/chainseek-v3-static.png) |
 
 ---
 

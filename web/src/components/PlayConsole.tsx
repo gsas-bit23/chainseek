@@ -33,27 +33,27 @@ const LABELS: Record<
   }
 > = {
   sonar: {
-    step1: "Step 1 — Acoustic Identity & Dive Deposit",
-    step2: "Step 2 — Seal Trench Pick (Semaphore v4 Groth16)",
-    step3: "Step 3 — Surface & Claim Treasury",
-    pickLabel: "Choose abyssal trench for your hidden ZK drop",
+    step1: "Acoustic Identity & Dive Deposit",
+    step2: "Seal Trench Pick (Semaphore v4 Groth16)",
+    step3: "Surface & Claim Treasury",
+    pickLabel: "Choose destination for your hidden ZK drop",
     betCta: "Prove Groth16 & Sink Sealed Bet",
-    closeCta: "Close Round & Trigger Abyssal Wave",
+    closeCta: "Close Round & Trigger Abyssal Throw",
     feedTitle: "Sonar Telemetry Log",
   },
   heist: {
-    step1: "Step 1 — Forged Alias & Vault Buy-In",
-    step2: "Step 2 — Wax-Seal Blueprint Envelope (Groth16)",
-    step3: "Step 3 — Crack Winning Vault & Collect Loot",
-    pickLabel: "Mark target vault on the blueprint",
+    step1: "Forged Alias & Vault Buy-In",
+    step2: "Wax-Seal Blueprint Envelope (Groth16)",
+    step3: "Crack Winning Vault & Collect Loot",
+    pickLabel: "Mark target vault on your sealed blueprint",
     betCta: "Stamp Groth16 Seal & Slide Envelope",
-    closeCta: "Close Round & Dispatch Thief Signal",
+    closeCta: "Close Round & Dispatch Reactive Throw",
     feedTitle: "Heist Operations Ledger",
   },
   static: {
-    step1: "Step 1 — Ghost Signal ID & Channel Entry",
-    step2: "Step 2 — Encrypt Channel Glyph (Groth16)",
-    step3: "Step 3 — Lock Signal & Extract Payout",
+    step1: "Ghost Signal ID & Channel Entry",
+    step2: "Encrypt Channel Glyph (Groth16)",
+    step3: "Lock Signal & Extract Payout",
     pickLabel: "Tune target broadcast channel",
     betCta: "Generate Groth16 & Broadcast Cipher",
     closeCta: "Close Round & Trigger Static Lock",
@@ -70,10 +70,10 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
       {/* LEFT: Live Contract Config (if Live) + Step 1 + Step 2 */}
       <div className="console-col">
         {game.mode === "live" && (
-          <motion.div className={`panel panel--${theme}`} layout>
+          <motion.div className={`panel hud panel--${theme}`} layout>
             <div className="panel__head">
               <span className="panel__title">
-                <Waves size={15} /> Live Base Sepolia Contract
+                <Waves size={15} className="panel__icon" /> Live Base Sepolia Contract
               </span>
               <motion.button
                 type="button"
@@ -86,7 +86,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
                 <RefreshCw size={13} /> Sync On-Chain
               </motion.button>
             </div>
-            <label className="field-label" htmlFor="game-address-input">
+            <label className="field-label mono" htmlFor="game-address-input">
               ChainSeekGame (Base Sepolia 84532)
             </label>
             <div className="inline-input-row">
@@ -124,10 +124,11 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
         )}
 
         {/* STEP 1 */}
-        <motion.div className={`panel panel--${theme}`} layout>
+        <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
-              <Lock size={15} /> {copy.step1}
+              <span className="panel__step mono">01</span>
+              <Lock size={15} className="panel__icon" /> {copy.step1}
             </span>
             <motion.button
               type="button"
@@ -141,8 +142,8 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             </motion.button>
           </div>
 
-          <label className="field-label">
-            Semaphore v4 Identity Commitment (public commitment; trapdoor stays local)
+          <label className="field-label mono">
+            Semaphore v4 Identity Commitment (trapdoor stays local)
           </label>
           <div className="commitment-box mono">{game.identity.commitment}</div>
 
@@ -169,12 +170,13 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
         </motion.div>
 
         {/* STEP 2 */}
-        <motion.div className={`panel panel--${theme}`} layout>
+        <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
-              <Sparkles size={15} /> {copy.step2}
+              <span className="panel__step mono">02</span>
+              <Sparkles size={15} className="panel__icon" /> {copy.step2}
             </span>
-            <label className="zk-toggle">
+            <label className="zk-toggle mono">
               <input
                 type="checkbox"
                 checked={round.zkMode}
@@ -185,7 +187,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             </label>
           </div>
 
-          <label className="field-label">{copy.pickLabel}</label>
+          <label className="field-label mono">{copy.pickLabel}</label>
           <div className="chain-select-grid">
             {TARGET_CHAINS.map((c) => {
               const active = game.selectedChain === c.idx;
@@ -211,7 +213,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             })}
           </div>
 
-          <label className="field-label" htmlFor="payout-recipient-input">
+          <label className="field-label mono" htmlFor="payout-recipient-input">
             Fresh Payout Recipient Address (unlinkable to deposit wallet)
           </label>
           <div className="inline-input-row">
@@ -282,10 +284,11 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
       {/* RIGHT: Step 3 Reveal & Claim + 3-Hop Unlinkability + Activity Log */}
       <div className="console-col">
         {/* ROUND CONTROLS + STEP 3 */}
-        <motion.div className={`panel panel--${theme}`} layout>
+        <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
-              <Unlock size={15} /> {copy.step3}
+              <span className="panel__step mono">03</span>
+              <Unlock size={15} className="panel__icon" /> {copy.step3}
             </span>
             <span className="muted-note mono">{game.savedBets.length} local receipt(s)</span>
           </div>
@@ -380,25 +383,25 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
         </motion.div>
 
         {/* 3-HOP UNLINKABILITY */}
-        <motion.div className={`panel panel--${theme}`} layout>
+        <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">
-              <Shield size={15} /> 3-Hop Zero-Knowledge Unlinkability
+              <Shield size={15} className="panel__icon" /> 3-Hop Zero-Knowledge Unlinkability
             </span>
           </div>
           <div className="hops-grid">
             <div className="hop-card">
-              <span className="hop-card__num">01</span>
+              <span className="hop-card__num mono">01</span>
               <strong>Anonymous Join</strong>
               <p>Uniform 0.0005 ETH stake + Semaphore v4 identity commitment enter the round LeanIMT.</p>
             </div>
             <div className="hop-card">
-              <span className="hop-card__num">02</span>
+              <span className="hop-card__num mono">02</span>
               <strong>Relayed Groth16 Bet</strong>
-              <p>Any fresh relayer submits your BN254 proof with scope=roundId & 248-bit sealed message.</p>
+              <p>Any fresh relayer submits your BN254 proof with scope=roundId &amp; 248-bit sealed message.</p>
             </div>
             <div className="hop-card">
-              <span className="hop-card__num">03</span>
+              <span className="hop-card__num mono">03</span>
               <strong>Fresh Payout Claim</strong>
               <p>Only winners reveal from a fresh wallet to a 4th payout address. Losers remain private forever.</p>
             </div>
@@ -406,7 +409,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
         </motion.div>
 
         {/* ACTIVITY LOG */}
-        <motion.div className={`panel panel--${theme}`} layout>
+        <motion.div className={`panel hud panel--${theme}`} layout>
           <div className="panel__head">
             <span className="panel__title">{copy.feedTitle}</span>
             <span className="muted-note mono">Base · Sepolia · Lasna</span>
