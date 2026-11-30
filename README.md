@@ -143,6 +143,20 @@ Completed `2026-11-30T04:27:35Z` (full trace saved in [`deployments/testnet-loop
 
 ---
 
+## Interactive Web UI — Three Animated Themes
+
+The ChainSeek frontend (`https://chainseek.vercel.app`) features an always-visible theme switcher (persisted in `localStorage`, animated with Motion `AnimatePresence`, magnetic cursor, scroll-linked motion, and full `prefers-reduced-motion` support) layered cleanly over the same live Base Sepolia + Browser ZK Sandbox engine:
+
+1. **Sonar Abyss (Default):** Deep-sea bathymetric sonar sweep across three glowing ocean trenches; sealed Groth16 bets sink into dark ZK silhouettes, round close ripples the seabed, and the winning trench erupts in golden light.
+2. **Paper Heist:** Hand-drawn architectural blueprint on indigo grid paper with rough pencil-sketched bank vaults, wax-sealed ZK envelopes sliding into vault slots, a self-drawing dotted thief trail, and a swinging winning vault door.
+3. **Signal Static:** Curved CRT multi-channel broadcast receiver with procedural canvas snow, scrambling cipher glyphs for sealed bets, and a chromatic glitch lock-on + scanline wipe when the treasure beacon lands.
+
+| Sonar Abyss (Default) | Paper Heist | Signal Static |
+| :---: | :---: | :---: |
+| ![Sonar Abyss](./docs/chainseek-sonar-abyss.png) | ![Paper Heist](./docs/chainseek-paper-heist.png) | ![Signal Static](./docs/chainseek-signal-static.png) |
+
+---
+
 ## Privacy Model & Honest Limits
 
 ### Phase 1 — Full ZK Achieved (Semaphore v4 Groth16)
