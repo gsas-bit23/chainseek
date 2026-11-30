@@ -1,0 +1,18 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+allow_paths = ["../node_modules"]
+auto_detect_remappings = false
+solc_version = "0.8.29"
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+
+remappings = [
+    "@reactive/=lib/reactive-lib-omni/",
+    "forge-std/=lib/forge-std/src/",
+    "@semaphore-protocol/contracts/=../node_modules/@semaphore-protocol/contracts/",
+    "@zk-kit/=../node_modules/@zk-kit/",
+    "poseidon-solidity/=../node_modules/poseidon-solidity/"
+]

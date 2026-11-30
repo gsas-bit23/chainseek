@@ -1,0 +1,19 @@
+{
+  "name": "chainseek",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "demo:local": "node scripts/demo-local.mjs",
+    "demo:testnet": "node scripts/demo-testnet.mjs",
+    "deploy:testnet": "node scripts/deploy-testnet.mjs",
+    "gen:fixture": "node scripts/generate-zk-fixture.mjs"
+  },
+  "dependencies": {
+    "@semaphore-protocol/contracts": "^4.13.0",
+    "@semaphore-protocol/group": "^4.13.0",
+    "@semaphore-protocol/identity": "^4.13.0",
+    "@semaphore-protocol/proof": "^4.13.0",
+    "viem": "^2.23.0"
+  }
+}

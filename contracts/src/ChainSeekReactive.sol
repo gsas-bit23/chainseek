@@ -1,0 +1,212 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.29;
+
+import { AbstractReactive } from "@reactive/src/base/AbstractReactive.sol";
+import { ISystemContract } from "@reactive/src/interfaces/ISystemContract.sol";
+
+/// @title ChainSeekReactive
+/// @notice Reactive Smart Contract (RSC) deployed on Reactive Lasna (chainId 5318007)
+///         using the Reactive Omni API (`AbstractReactive`, `SYSTEM.subscribe`, `SYSTEM.requestCallbackV_1_0`).
+/// @dev Subscribes to `RoundClosed` events on Base Sepolia (`ChainSeekGame`).
+///      On each closed round, derives the winning destination chain from the committed
+///      future-block-hash seed (`chainIdx = seed % N`), computes a one-time stealth address,
+///      and dispatches TWO cross-chain callbacks:
+///        1) `TreasureVault.landTreasure(...)` on the winning destination chain
+///        2) `ChainSeekGame.settleRound(...)` back on Base Sepolia
+contract ChainSeekReactive is AbstractReactive {
+    struct DestinationChain {
+        uint256 chainId;
+        address vault;
+        string name;
+    }
+
+    error OnlyOwner();
+    error InvalidConfiguration();
+    error AlreadyConfigured();
+
+    event Configured(
+        uint256 indexed originChainId,
+        address indexed originGame,
+        uint256 destinationCount
+    );
+
+    event TreasureDispatched(
+        uint256 indexed roundId,
+        uint8 winningChainIdx,
+        uint256 destinationChainId,
+        address destinationVault,
+        address stealthAddress,
+        bytes32 treasureHash
+    );
+
+    /// @notice Topic0 for `RoundClosed(uint256,uint256,uint256,uint256,uint256)`
+    uint256 public constant ROUND_CLOSED_TOPIC_0 =
+        uint256(keccak256("RoundClosed(uint256,uint256,uint256,uint256,uint256)"));
+
+    /// @notice Callback gas limits (>= 100,000 minimum required by Reactive Network).
+    uint64 public constant TREASURE_CALLBACK_GAS_LIMIT = 300_000;
+    uint64 public constant SETTLE_CALLBACK_GAS_LIMIT = 300_000;
+
+    address public owner;
+    bool public configured;
+    uint256 public originChainId;
+    address public originGame;
+
+    DestinationChain[] public destinations;
+
+    mapping(uint256 => bool) public processedRounds;
+    mapping(uint256 => uint8) public roundWinningChain;
+    mapping(uint256 => address) public roundStealthAddress;
+
+    modifier onlyOwner() {
+        if (msg.sender != owner) revert OnlyOwner();
+        _;
+    }
+
+    constructor() payable AbstractReactive() {
+        owner = msg.sender;
+    }
+
+    /// @notice Configures the origin game contract, destination vaults, and subscribes to `RoundClosed`.
+    /// @dev Deploy order: (1) deploy RSC on Lasna, (2) deploy ChainSeekGame & TreasureVaults with RSC address,
+    ///      (3) call `configureAndSubscribe` on Lasna.
+    function configureAndSubscribe(
+        uint256 originChainId_,
+        address originGame_,
+        uint256[] calldata destChainIds_,
+        address[] calldata destVaults_,
+        string[] calldata destNames_
+    ) external onlyOwner {
+        if (configured) revert AlreadyConfigured();
+        if (
+            originChainId_ == 0 ||
+            originGame_ == address(0) ||
+            destChainIds_.length < 2 ||
+            destChainIds_.length > type(uint8).max ||
+            destChainIds_.length != destVaults_.length ||
+            destChainIds_.length != destNames_.length
+        ) {
+            revert InvalidConfiguration();
+        }
+
+        originChainId = originChainId_;
+        originGame = originGame_;
+
+        for (uint256 i = 0; i < destChainIds_.length; i++) {
+            if (destChainIds_[i] == 0 || destVaults_[i] == address(0)) {
+                revert InvalidConfiguration();
+            }
+            destinations.push(
+                DestinationChain({
+                    chainId: destChainIds_[i],
+                    vault: destVaults_[i],
+                    name: destNames_[i]
+                })
+            );
+        }
+
+        configured = true;
+
+        SYSTEM.subscribe(
+            originChainId_,
+            originGame_,
+            ROUND_CLOSED_TOPIC_0,
+            REACTIVE_IGNORE,
+            REACTIVE_IGNORE,
+            REACTIVE_IGNORE
+        );
+
+        emit Configured(originChainId_, originGame_, destChainIds_.length);
+    }
+
+    function destinationCount() external view returns (uint256) {
+        return destinations.length;
+    }
+
+    function coverDebt() external {
+        _coverDebt();
+    }
+
+    /// @notice Reactive entry point invoked by the Lasna System Contract (`0x8888...8888`).
+    function react(LogRecord calldata log_) external override onlySystem {
+        if (!configured) return;
+        if (log_.chainId != originChainId || log_.contractAddress != originGame) return;
+        if (log_.topic0 != ROUND_CLOSED_TOPIC_0) return;
+
+        uint256 roundId = log_.topic1;
+        if (processedRounds[roundId]) return;
+        processedRounds[roundId] = true;
+
+        (uint256 seed, uint256 numChains, , ) =
+            abi.decode(log_.data, (uint256, uint256, uint256, uint256));
+
+        uint256 n = destinations.length;
+        if (n == 0) return;
+        if (numChains > 0 && numChains < n) {
+            n = numChains;
+        }
+
+        uint8 winningIdx = uint8(seed % n);
+        DestinationChain memory dest = destinations[winningIdx];
+
+        bytes32 treasureHash = keccak256(
+            abi.encodePacked("CHAINSEEK_TREASURE_V1", roundId, seed, dest.chainId)
+        );
+        address stealthAddr = address(
+            uint160(
+                uint256(
+                    keccak256(
+                        abi.encodePacked("CHAINSEEK_STEALTH_V1", roundId, seed, winningIdx)
+                    )
+                )
+            )
+        );
+
+        roundWinningChain[roundId] = winningIdx;
+        roundStealthAddress[roundId] = stealthAddr;
+
+        // Callback 1: Drop hidden treasure beacon on the winning destination chain
+        bytes memory treasurePayload = abi.encodeWithSignature(
+            "landTreasure(address,uint256,address,bytes32)",
+            address(0),
+            roundId,
+            stealthAddr,
+            treasureHash
+        );
+        SYSTEM.requestCallbackV_1_0(
+            ISystemContract.CallbackConfiguration_V_1_0({
+                chainId: dest.chainId,
+                recipient: dest.vault,
+                gasLimit: TREASURE_CALLBACK_GAS_LIMIT,
+                payload: treasurePayload
+            })
+        );
+
+        // Callback 2: Settle round back on Base Sepolia ChainSeekGame
+        bytes memory settlePayload = abi.encodeWithSignature(
+            "settleRound(address,uint256,uint8,address,uint256)",
+            address(0),
+            roundId,
+            winningIdx,
+            stealthAddr,
+            dest.chainId
+        );
+        SYSTEM.requestCallbackV_1_0(
+            ISystemContract.CallbackConfiguration_V_1_0({
+                chainId: originChainId,
+                recipient: originGame,
+                gasLimit: SETTLE_CALLBACK_GAS_LIMIT,
+                payload: settlePayload
+            })
+        );
+
+        emit TreasureDispatched(
+            roundId,
+            winningIdx,
+            dest.chainId,
+            dest.vault,
+            stealthAddr,
+            treasureHash
+        );
+    }
+}

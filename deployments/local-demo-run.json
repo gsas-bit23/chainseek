@@ -1,0 +1,73 @@
+{
+  "network": "local-anvil",
+  "zkLevel": "Phase 1 — Full ZK (Real Semaphore v4 Groth16)",
+  "contracts": {
+    "poseidonT3": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+    "semaphoreVerifier": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+    "semaphoreV4": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+    "reactiveSystemMock": "0x8888888888888888888888888888888888888888",
+    "chainSeekReactive": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
+    "chainSeekGame": "0xdc64a140aa3e981100a9beca4e685f962f0cf6c9",
+    "treasureVaults": {
+      "Base Sepolia": "0x5fc8d32690cc91d4c39d9d3abcbd16989f875707",
+      "Ethereum Sepolia": "0xa513e6e4b8f2a923d98304ec87f64353c4d5c853",
+      "Reactive Lasna": "0x8a791620dd6260079bf849dc5567adc3f2fdc318"
+    }
+  },
+  "loop": {
+    "roundId": "1",
+    "winningChainIdx": 2,
+    "winningChainName": "Reactive Lasna",
+    "winningChainId": "5318007",
+    "treasureStealth": "0xA5BCDD3c147163DB9C48ac9314835D50c2cED6A9",
+    "openRoundTx": "0xfa242c35323967201b2a7cfbfe478a6c46e252b7589125d7ebd3c889f0260e6b",
+    "joinTxs": [
+      {
+        "player": "Alice",
+        "depositor": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "tx": "0xbdb6c66aef5b55f24521846d49cac028c22f0306c8c87d1b09470c4d1263261d"
+      },
+      {
+        "player": "Bob",
+        "depositor": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+        "tx": "0x8c8cc8d3aa6db74513fded8dc1f5d6d3267b8bc309fddf25f01720e0079e2d63"
+      },
+      {
+        "player": "Carol",
+        "depositor": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+        "tx": "0x391535cb890e719425ea2bc5877f42d13de7fa37536357a87e62de1f851bfa46"
+      }
+    ],
+    "betTxs": [
+      {
+        "player": "Alice",
+        "relayer": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+        "tx": "0x5cc1c74b0af4adf82013232ca6b0b94849a8c397753f4a5963160d699b1f49aa",
+        "proveMs": 546,
+        "gasUsed": "344804"
+      },
+      {
+        "player": "Bob",
+        "relayer": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+        "tx": "0xcfad8d5854574f424147421d72208895c66d940ee93bc73c758e867a0fb116f8",
+        "proveMs": 258,
+        "gasUsed": "327716"
+      },
+      {
+        "player": "Carol",
+        "relayer": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+        "tx": "0x4d1791004954fdff7db804bae44e49c14e3424c2dad10c0a3fc6f365fbb19d71",
+        "proveMs": 241,
+        "gasUsed": "327704"
+      }
+    ],
+    "closeRoundTx": "0x121d1201722da94b54ac2e49ab5964a56f099232660a1f63ff865345c79911e7",
+    "lasnaReactTx": "0x3296a1b1b2227a2d31adeebe3e1d2a37c1b52a0df13f5d379ac776812fb5f231",
+    "treasureLandedCallbackTx": "0x89ddc4902a5b318894b85f4292e565c03af3c8f2b1feaeb5a9ad39a868565df6",
+    "settleRoundCallbackTx": "0x6f18f527abe2649122d7405b6892446c42de6648ec7c3a671ecffeea27fafe8c",
+    "revealTx": "0xd74512ae136703fada7091e8f86dcceb8526a19be920868b4f1af289638c818c",
+    "finalizeTx": "0x9e38acb8524d76caf45c89cb6fd5803da85bf122772713c11d1d46e1708acac9",
+    "claimTx": "0x541c9195af34c277d2695feb28120505e1d9210eecd9c7551e833cd2d17ffbd3",
+    "winnerPayoutETH": "0.0015"
+  }
+}

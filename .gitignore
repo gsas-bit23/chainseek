@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+.env.*
+*.env
+!*.env.example
+
+# Dependencies
+node_modules/
+contracts/lib/
+contracts/out/
+contracts/cache/
+contracts/broadcast/
+
+# Frontend build
+web/dist/
+web/.vercel/
+.vercel/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
