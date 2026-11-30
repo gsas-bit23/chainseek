@@ -46,7 +46,7 @@ const DEPLOYED_ROWS = [
     address: DEPLOYED.vaultEth,
     addressUrl: `https://sepolia.etherscan.io/address/${DEPLOYED.vaultEth}`,
     txLabel: "Deploy",
-    txUrl: "https://sepolia.etherscan.org/tx/0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
+    txUrl: "https://sepolia.etherscan.io/tx/0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
   },
   {
     role: "Deployed Vault [2]",
