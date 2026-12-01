@@ -195,7 +195,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
 
           <label className="field-label">
             Identity commitment
-            <Tip text="Stored locally in your browser; independent of your Seeker Pool note secret." />
+            <Tip text="Stored locally in your browser; independent of your Seeker Pool note. Click New ID before joining a new round." />
           </label>
           <div className="commitment-box mono">{game.identity.commitment}</div>
 
@@ -474,7 +474,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
                           }
                           onClick={() => void game.handleRevealAndClaim(b)}
                         >
-                          {isWin ? "Reveal & Claim" : round.state === "Open" ? "Waiting" : "Keep Hidden"}
+                          {isWin ? (game.mode === "live" ? "Reveal" : "Reveal & Claim") : round.state === "Open" ? "Waiting" : "Keep Hidden"}
                         </button>
                       )}
                       {game.mode === "live" && isWin && !claimed && round.state === "Finalized" && (

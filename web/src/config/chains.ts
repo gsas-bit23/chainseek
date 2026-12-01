@@ -147,7 +147,7 @@ export const LEGACY_V1 = {
 
 /**
  * Free gasless relayer (Vercel serverless function, server-side key only).
- * Relays submitSealedBet / revealWinningBet / claimPayout on Base Sepolia for the live game.
+ * Relays poolJoinRound / poolWithdraw (SeekerPool) and submitSealedBet / revealWinningBet / claimPayout (ChainSeekGame) on Base Sepolia.
  */
 export const RELAYER = {
   url: (import.meta.env.VITE_RELAY_URL as string | undefined) || "/api/relay",

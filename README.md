@@ -20,7 +20,7 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
   - `[1]` **Ethereum Sepolia (`11155111`)** — `TreasureVault [1]`
   - `[2]` **Unichain Sepolia (`1301`)** — `TreasureVault [2]`
   - The RSC picks `seed % 3`, so every round lands on a chain a player can bet on.
-- **Gasless relayer:** `POST /api/relay` (Vercel serverless, server-side key) sends `poolJoinRound`, `poolWithdraw` (on `SeekerPool`), `submitSealedBet`, `revealWinningBet`, and `claimPayout` (on `ChainSeekGame`) from relayer [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55), so no round transaction ever comes from a player's deposit wallet.
+- **Gasless relayer:** `POST /api/relay` (Vercel serverless, server-side key) sends `poolJoinRound`, `poolWithdraw` (on `SeekerPool`), `submitSealedBet`, `revealWinningBet`, and `claimPayout` (on `ChainSeekGame`) from relayer [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55), so in the default flow no round transaction comes from a player's deposit wallet. (`closeRound` is not relayed and is gated under Advanced/Operator in the UI.)
 
 ---
 
@@ -28,9 +28,9 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
 
 **ChainSeek** turns multi-chain event-driven automation into an autonomous, zero-knowledge hide-and-seek game:
 
-1. **Players anonymously join** a round on **Base Sepolia** by depositing a uniform denomination (`0.0005 ETH`) alongside a **Semaphore v4** identity commitment (`ChainSeekGame.joinRound`).
+1. **Players deposit to the shielded pool & join anonymously:** A player deposits a fixed `0.0005 ETH` note into `SeekerPool` on **Base Sepolia** (their only public wallet tx), then joins any open round via the gasless relayer with a `SeekerPoolSpend(20)` Groth16 proof and a fresh **Semaphore v4** identity commitment (`SeekerPool.joinRound` → `ChainSeekGame.joinRound`). (An opt-in direct-wallet fallback to `ChainSeekGame.joinRound` also exists, though it links that wallet to the round.)
 2. **Players submit hidden sealed guesses** through the gasless relayer (or any fresh wallet) via a **real Semaphore v4 Groth16 ZK proof** (`scope = roundId`, `message = uint256(keccak256(abi.encode(chainIdx, salt, recipient))) >> 8`). Nullifiers prevent double-betting while keeping the deposit wallet, chain pick, and payout wallet cryptographically unlinkable on-chain.
-3. **Round closes** after a pre-committed future block (`targetBlock = block.number + K`), emitting `RoundClosed(roundId, seed = blockhash(targetBlock) ^ roundSalt, ...)`.
+3. **Round closes** after a pre-committed future block (`targetBlock = block.number + K`; betting locks once `block.number >= targetBlock`), when an operator or unrelated wallet calls `closeRound` (not relayed) within the 256-block `blockhash` window, emitting `RoundClosed(roundId, seed = blockhash(targetBlock) ^ roundSalt, ...)`. *Honest randomness note: `roundSalt` is public when `openRound` is called and a Base Sepolia sequencer could in theory influence `blockhash(targetBlock)`—see Honest Privacy & Trust Limits below.*
 4. **Reactive Smart Contract (`ChainSeekReactive`) on Reactive Lasna** reacts autonomously via the **Reactive Omni API** (`AbstractReactive`, `SYSTEM.subscribe`, `SYSTEM.requestCallbackV_1_0` against `0x8888888888888888888888888888888888888888`), derives the winning destination chain (`winningIdx = seed % 3`) and a fresh one-time stealth address, and dispatches **two cross-chain callbacks**:
    - `TreasureVault.landTreasure(...)` on the winning destination chain (**Base Sepolia**, **Ethereum Sepolia**, or **Unichain Sepolia**), dropping a `0.00001 ETH` treasure beacon to the one-time stealth address.
    - `ChainSeekGame.settleRound(...)` back on **Base Sepolia**, recording the winning chain and starting a timestamp-based reveal window.
@@ -43,7 +43,8 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
 ```mermaid
 flowchart LR
     subgraph Origin["Origin: Base Sepolia (84532)"]
-        Player["Player / Gasless Relayer"]
+        Player["Player Wallet / Gasless Relayer"]
+        Pool["SeekerPool\n0x3CdF...2e28"]
         Sem["Semaphore v4\n0x8A1fd1...693D"]
         Game["ChainSeekGame (v2)\n0xaad142...02f8"]
         ProxyBase["Callback Proxy\n0x476F...3585"]
@@ -61,8 +62,9 @@ flowchart LR
         Stealth["One-Time Stealth\nTreasure Address"]
     end
 
-    Player -->|"1. joinRound (commitment)"| Game
-    Player -->|"2. submitSealedBet (Groth16 proof)"| Game
+    Player -->|"0. deposit (0.0005 ETH, note)"| Pool
+    Pool -->|"1. joinRound (Groth16 via relayer)"| Game
+    Player -->|"2. submitSealedBet (Groth16 via relayer)"| Game
     Game <-->|"addMember / validateProof"| Sem
     Game -->|"3. emit RoundClosed(roundId, seed)"| Sys
     Sys -->|"4. react(LogRecord)"| RSC
@@ -195,7 +197,7 @@ Rounds `#2`–`#6` ran on the initial v1 deployment (preserved in `deployments/t
 
 ---
 
-## Interactive Web UI — Multi-Page App (Three Animated Themes)
+## Interactive Web UI — Multi-Page App (Three Dark Themes)
 
 The ChainSeek frontend (`https://chainseek.vercel.app`) is a path-routed multi-page React + Vite app with a slim sticky header, Live/Sandbox toggle, wallet connect, shared game state, and an always-visible theme switcher persisted in `localStorage` under `chainseek_theme`. Every public page stays minimal and scannable while long-form protocol copy lives in `/docs`:
 
@@ -205,21 +207,21 @@ The ChainSeek frontend (`https://chainseek.vercel.app`) is a path-routed multi-p
 | `/play` | Step-by-step Play Arena (`Connect → Join → Bet → Claim`, `RoundTimeline`, and `PlayConsole`) |
 | `/proof` | Compact on-chain evidence table for the latest clean relayed round, with `from` addresses and explorer links |
 | `/docs` | Documentation overview, lore, and section TOC (sticky sidebar + mobile nav) |
-| `/docs/how-it-works` | Detailed four-beat walkthrough (Join → Seal → Throw → Claim) |
-| `/docs/privacy` | Semaphore v4 Groth16 proving, nullifiers, unlinkable payouts, commit-reveal fallback, and honest limits |
+| `/docs/how-it-works` | Detailed four-beat walkthrough (Pool Deposit & Join → Seal → Throw → Claim) |
+| `/docs/privacy` | Seeker Pool and Semaphore v4 Groth16 proving, gasless relayer, trusted setup, and honest limits |
 | `/docs/chains` | Chain roles, per-chain callback gas limits, and explorer reference (Base Sepolia, Ethereum Sepolia, Unichain Sepolia, Reactive Lasna oracle) |
 | `/docs/contracts` | Live v2 testnet contract addresses, callback gas table, canonical infra, the gasless relayer, latest clean Proof of Loop, and superseded v1 history |
 | `/docs/mainnet` | Mainnet Roadmap: a plan, not a live product (phases, possible Reactive mainnet destinations, hardening, risks) |
-| `/docs/faq` | Short practical Q&A (testnets, sealed bets, losing picks, Sandbox vs Live) |
+| `/docs/faq` | Short practical Q&A (testnets, sealed bets, losing picks, randomness, Sandbox vs Live) |
 | `/chains` | Redirects (`replace`) → `/docs/chains` |
 | `/how-it-works` | Redirects (`replace`) → `/docs/how-it-works` |
 | `*` | Minimal themed 404 page with links to `/`, `/play`, and `/docs` |
 
-Three switchable themes across every route (including `/docs` and 404, animated with Motion `AnimatePresence`, magnetic cursor, and `prefers-reduced-motion` support):
+Three switchable dark themes across every route (including `/docs` and 404, with Motion `AnimatePresence` route transitions, `prefers-reduced-motion` support, and a theme-matched broken-C logo; no light mode):
 
-1. **Sonar Abyss (Default):** Deep-sea bathymetric sonar sweep across ocean bearings and the Reactive Lasna oracle hub, paired with cyan/emerald telemetry and bioluminescent typography.
-2. **Paper Heist:** Midnight architectural blueprint grid with a rotating sketched vault dial, crimson wax-seal ZK envelope, dashed heist trajectory, and chalk-gold serif accents.
-3. **Signal Static:** Full-bleed CRT broadcast atmosphere with procedural phosphor snow, live dual-chain carrier waveforms, subtle scanlines, and phosphor-green typography.
+1. **Sonar Abyss (Default):** Deep-navy palette (`#050d17`) with cyan (`#22D3EE`) accents and a glowing sonar-ring broken-C logo.
+2. **Paper Heist:** Midnight blueprint-blue palette (`#08162b`) with crimson (`#E53935`) accents, gold (`#F4D35E`) highlights, and a gold-coin broken-C logo.
+3. **Signal Static:** Pitch-dark palette (`#050608`) with phosphor-green (`#39FF14`) accents and a chromatic-offset broken-C logo.
 
 | Home (`/`) | Play (`/play`) |
 | :---: | :---: |
@@ -244,14 +246,15 @@ Three switchable themes across every route (including `/docs` and 404, animated 
 - **Trusted setup transparency:**
   - **Phase 1:** Official Hermez / Polygon Perpetual Powers of Tau `powersOfTau28_hez_final_14.ptau` (Blake2b-512 `eeefbcf7c3803b523c94112023c7ff89558f9b8e0cf5d6cdcba3ade60f168af4a181c9c21774b94fbae6c90411995f7d854d02ebd93fb66043dbb06f17a831c1` verified against `iden3/snarkjs`).
   - **Phase 2:** Single-contributor testnet setup finalized with a public Base Sepolia blockhash beacon (block `65832690`, hash `0xa38abfe543271f5b186bbaee492c72950af1e1379b24c339ea8c397e63f63110`) and verified with `snarkjs zkey verify`. Mainnet production requires a multi-party Phase 2 MPC ceremony.
-- **Semaphore v4 sealed bets & Phase 2 fallback:** Once joined into a round's Semaphore v4 group, `submitSealedBet` verifies a canonical Semaphore v4 Groth16 proof (`scope = roundId`, 248-bit sealed message) via the relayer; `revealWinningBet` and `claimPayout` also go through the relayer so losing picks stay hidden forever and payouts land on fresh addresses. `openRoundWithMode(..., zkMode = false)` preserves the commit-reveal fallback.
+- **Semaphore v4 sealed bets & Phase 2 fallback:** Once joined into a round's Semaphore v4 group, `submitSealedBet` verifies a canonical Semaphore v4 Groth16 proof (`scope = roundId`, 248-bit sealed message) via the relayer; `revealWinningBet` and `claimPayout` also go through the relayer so losing picks are never revealed on-chain and payouts land on fresh addresses. `openRoundWithMode(..., zkMode = false)` preserves the commit-reveal fallback.
 
 ### Honest Privacy & Trust Limits
 1. **Anonymity set size:** Pool unlinkability is bounded by the number of unspent/compatible deposits in `SeekerPool` at spend time (and Semaphore bet privacy by the number of members in the round). Small testnet pools offer limited anonymity.
 2. **Public deposit tx & timing correlation:** `SeekerPool.deposit` is still a public on-chain transaction from your wallet. Depositing and immediately joining a round seconds later creates a timing link; deposit ahead of time and wait for other deposits to widen the anonymity set.
-3. **Relayer metadata:** The testnet relayer (`/api/relay`) sees your HTTP IP and request timing (like any RPC). Anyone can also submit proofs from a fresh funded wallet or run their own relayer.
-4. **Browser key storage:** Unspent pool notes (`nullifier`, `secret`), Semaphore identities, and bet receipts live in browser `localStorage`; clearing site data loses access to unspent notes.
-5. **No third-party audit & testnet randomness:** Neither `SeekerPool` nor `ChainSeekGame` has been audited. `blockhash(targetBlock) ^ roundSalt` is suitable for testnet games, while high-stakes mainnet pots should pair with VRF/drand.
+3. **Relayer, RPC & Semaphore CDN metadata:** The testnet relayer (`/api/relay`, best-effort rate limits: 12/min & 60/hr per IP, 40/min global per warm instance) is a trusted liveness and metadata assumption: `web/api/relay.ts` does not log IPs, wallets, or request bodies, but the relayer and hosting runtime still see your HTTP IP and submitted request payload in transit. The public Base Sepolia RPC (`sepolia.base.org`) also sees your IP. Semaphore v4 bet proving fetches circuit artifacts from `snark-artifacts.pse.dev` (the CDN sees your IP and timestamp, not your wallet or bet; `SeekerPool` artifacts are self-hosted on this origin). Anyone can also submit proofs from a fresh funded wallet or run their own relayer.
+4. **Browser key storage:** Unspent pool notes (`nullifier`, `secret`), Semaphore identities, and bet receipts live in browser `localStorage`; anyone with access to the browser profile can read them, and clearing site data loses access to unspent notes. Spent pool notes are automatically purged from `localStorage`.
+5. **Post-payout linking & direct wallet paths:** Moving winnings from the fresh payout address back to a main or deposit wallet links them on-chain. Using Direct wallet join, Own wallet send, or calling `closeRound` (not relayed; gated under Advanced/Operator in `/play`) from your deposit wallet also links that wallet to the round.
+6. **No third-party audit & testnet randomness:** Neither `SeekerPool` nor `ChainSeekGame` has been audited. `roundSalt` is set publicly when `openRound` is called (not hidden), and a Base Sepolia sequencer could in theory influence `blockhash(targetBlock)`. This is for testnet demos only; mainnet should use verifiable randomness (VRF or a stronger commit-reveal scheme) plus a multi-party Phase 2 MPC setup for `SeekerPool`.
 
 ---
 
@@ -261,16 +264,18 @@ Three switchable themes across every route (including `/docs` and 404, animated 
 - [Foundry](https://book.getfoundry.sh/) (`forge`, `anvil`, `cast`)
 - Node.js 20+
 
-### 1. Install dependencies & run Foundry unit + real Semaphore v4 Groth16 tests
+### 1. Install dependencies & run Foundry unit + real Groth16 tests
 ```bash
 npm install
 cd contracts
-forge install Reactive-Network/reactive-lib-omni --no-git
+forge install foundry-rs/forge-std Reactive-Network/reactive-lib-omni --no-git
 forge test -vv
+cd ..
 ```
-This runs **20/20 tests**, including `SeekerPoolTest` (real `SeekerPoolSpend(20)` Groth16 proofs verified by `SeekerPoolVerifier`, double-spend & action-tamper reverts, withdrawal, and end-to-end pool join → Semaphore v4 bet), `ChainSeekRealZKTest` (real `SemaphoreVerifier` + `PoseidonT3` + `Semaphore`), and callback gas/destination tests.
+This builds `contracts/out/` and runs **20/20 tests**, including `SeekerPoolTest` (real `SeekerPoolSpend(20)` Groth16 proofs verified by `SeekerPoolVerifier`, double-spend & action-tamper reverts, withdrawal, and end-to-end pool join → Semaphore v4 bet), `ChainSeekRealZKTest` (real `SemaphoreVerifier` + `PoseidonT3` + `Semaphore`), and callback gas/destination tests.
 
 ### 2. Run the one-command local end-to-end Anvil demo
+Run from the repo root after step 1 (requires compiled `contracts/out/` artifacts and `anvil` on `PATH`):
 ```bash
 npm run demo:local
 ```
@@ -281,11 +286,12 @@ npm run demo:local
    ```bash
    WALLET_ENV=/path/to/chainseek-wallet.env node scripts/fund-lreact.mjs --chain base --amount 0.05
    ```
-3. Deploy the 3-chain v2 contracts in Reactive Omni's 4-step order, fund callback reserves, and set per-chain gas limits:
+3. Deploy the 3-chain v2 contracts in Reactive Omni's 4-step order, fund callback reserves, set per-chain gas limits, and deploy `SeekerPool` + `SeekerPoolVerifier`:
    ```bash
    WALLET_ENV=/path/to/chainseek-wallet.env node scripts/redeploy-3chain.mjs
+   WALLET_ENV=/path/to/chainseek-wallet.env node scripts/deploy-pool.mjs
    ```
-4. Execute one full live cross-chain ZK loop (prints all explorer links). Add `--relay <url>` to send bet/reveal/claim through the HTTP relayer:
+4. Execute one full live cross-chain ZK loop (prints all explorer links). Add `--relay <url>` to send `poolJoinRound`, `submitSealedBet`, `revealWinningBet`, and `claimPayout` through the HTTP relayer:
    ```bash
    WALLET_ENV=/path/to/chainseek-wallet.env node scripts/demo-testnet.mjs --relay https://chainseek.vercel.app/api/relay
    node scripts/sync-proof-of-loop.mjs   # regenerate the /proof data from deployments/testnet-loop.json
@@ -303,7 +309,7 @@ npm run dev
 
 ## Appendix: Local Anvil End-to-End Trace
 
-Executed via `npm run demo:local` (full trace saved in [`deployments/local-demo-run.json`](./deployments/local-demo-run.json)).
+Executed via `npm run demo:local` (full trace saved in [`deployments/local-demo-run.json`](./deployments/local-demo-run.json)). Note: the local Anvil script uses direct joins and three mock vaults (including a local mock Lasna slot) for fast offline testing without the testnet `SeekerPool` or HTTP relayer.
 
 <details>
 <summary>Local Anvil Contract Addresses & Round #1 Trace (3 players, real Groth16)</summary>

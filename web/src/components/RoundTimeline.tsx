@@ -13,7 +13,7 @@ const STEPS: { key: string; label: string; icon: React.ReactNode }[] = [
   { key: "Closed", label: "Closed", icon: <CircleDot size={16} strokeWidth={1.75} /> },
   { key: "React", label: "Lasna", icon: <Radio size={16} strokeWidth={1.75} /> },
   { key: "Settled", label: "Settled", icon: <Sparkles size={16} strokeWidth={1.75} /> },
-  { key: "Finalized", label: "Claimed", icon: <Trophy size={16} strokeWidth={1.75} /> },
+  { key: "Finalized", label: "Finalized", icon: <Trophy size={16} strokeWidth={1.75} /> },
 ];
 
 function stateToIndex(state: RoundStateLabel): number {

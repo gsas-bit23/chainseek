@@ -25,12 +25,12 @@ const PHASES = [
   {
     step: "Now",
     title: "Testnet",
-    body: "Live on Base Sepolia, Ethereum Sepolia, Unichain Sepolia, and Reactive Lasna with test ETH only. Real Semaphore v4 proofs, real Reactive callbacks, free gasless relayer.",
+    body: "Live on Base Sepolia, Ethereum Sepolia, Unichain Sepolia, and Reactive Lasna with test ETH only. Real Seeker Pool and Semaphore v4 Groth16 proofs, real Reactive callbacks, free gasless relayer.",
   },
   {
     step: "Next",
     title: "Audit + bug bounty",
-    body: "Independent review of ChainSeekGame, ChainSeekReactive, TreasureVault, and the relayer. A public bug bounty before any real value is at stake.",
+    body: "Independent review of ChainSeekGame, SeekerPool, the SeekerPoolSpend circuit (plus a multi-party Phase 2 MPC setup), ChainSeekReactive, TreasureVault, and the relayer. A public bug bounty before any real value is at stake.",
   },
   {
     step: "Then",
@@ -135,8 +135,8 @@ export const DocsMainnetPage: React.FC = () => {
       <h2>3 · How it would work on mainnet</h2>
       <ul>
         <li>
-          <strong>Origin game chain:</strong> one chain hosts <code>ChainSeekGame</code>, the Semaphore group, deposits,
-          sealed bets, and payouts, as Base Sepolia does today.
+          <strong>Origin game chain:</strong> one chain hosts <code>ChainSeekGame</code>, <code>SeekerPool</code>,
+          the Semaphore group, deposits, sealed bets, and payouts, as Base Sepolia does today.
         </li>
         <li>
           <strong>RSC on Reactive mainnet:</strong> <code>ChainSeekReactive</code> runs on Reactive (1597), listens for{" "}
@@ -169,8 +169,9 @@ export const DocsMainnetPage: React.FC = () => {
 
       <h2>4 · Randomness hardening</h2>
       <p>
-        Testnet uses <code>blockhash(targetBlock) ^ roundSalt</code>. It is transparent but can in theory be nudged by
-        whoever produces that block. For real value, swap it for one of:
+        Testnet uses <code>blockhash(targetBlock) ^ roundSalt</code>, where <code>roundSalt</code> is set publicly when{" "}
+        <code>openRound</code> is called and a Base Sepolia sequencer could in theory influence the blockhash. For real
+        value, swap it for one of:
       </p>
       <ul>
         <li>
@@ -192,7 +193,7 @@ export const DocsMainnetPage: React.FC = () => {
           <strong>Multiple independent relayers</strong>, so no single operator can censor or watch every bet.
         </li>
         <li>
-          <strong>ERC-4337 paymasters</strong> that sponsor only bet, reveal, and claim calls for the game contract.
+          <strong>ERC-4337 paymasters</strong> that sponsor only pool join/withdraw, bet, reveal, and claim calls.
         </li>
         <li>Per-round and per-IP limits, spend caps, monitoring, and key rotation for any hot wallet.</li>
       </ul>
@@ -212,8 +213,9 @@ export const DocsMainnetPage: React.FC = () => {
         </li>
       </ul>
       <p>
-        Same limits as on <Link to="/docs/privacy">Privacy &amp; ZK</Link>: the <code>joinRound</code> deposit stays
-        public, and small rounds can still leak through timing.
+        Same limits as on <Link to="/docs/privacy">Privacy &amp; ZK</Link>: the <code>SeekerPool.deposit</code> stays
+        public, a multi-party Phase 2 MPC ceremony is required for the pool circuit before real funds, and small pools or
+        rounds can still leak through timing.
       </p>
 
       <h2>7 · Economics</h2>

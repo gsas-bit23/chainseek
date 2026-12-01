@@ -12,7 +12,7 @@ const QUICK_STEPS = [
   {
     icon: Fingerprint,
     label: "Join anonymously",
-    desc: "Deposit a uniform stake with a local Semaphore v4 identity commitment.",
+    desc: "Deposit 0.0005 ETH into Seeker Pool, then join a round via relayer.",
     to: "/docs/how-it-works",
   },
   {
@@ -24,7 +24,7 @@ const QUICK_STEPS = [
   {
     icon: EyeOff,
     label: "Claim fresh",
-    desc: "Winners reveal via relayer and withdraw to a fresh, unlinkable address.",
+    desc: "Winners reveal and claim via relayer to a fresh payout address.",
     to: "/docs/how-it-works",
   },
 ];

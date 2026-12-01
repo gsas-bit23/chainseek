@@ -26,11 +26,11 @@ export const DocsChainsPage: React.FC = () => {
         ChainSeek spans four EVM testnets: exactly three destination chains where the treasure can land (Base
         Sepolia, Ethereum Sepolia, Unichain Sepolia), and Reactive Lasna acting as the autonomous cross-chain oracle.
         The RSC picks <code>seed % 3</code>, so every round lands on a chain a player can bet on. These are
-        every testnet destination on Reactive&apos;s{" "}
+        every usable testnet destination on Reactive&apos;s{" "}
         <a href="https://dev.reactive.network/origins-and-destinations" target="_blank" rel="noreferrer" className="docs-ext-link">
           origins &amp; destinations <ExternalLink size={16} strokeWidth={1.75} />
         </a>{" "}
-        list.
+        list (excluding Reactive Lasna itself, which hosts the RSC and cannot call back to itself).
       </p>
 
       <div className="docs-table-wrap">
@@ -116,8 +116,29 @@ export const DocsChainsPage: React.FC = () => {
           >
             {DEPLOYED.gameAddress.slice(0, 10)}…{DEPLOYED.gameAddress.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
           </a>
-          ), which manages deposits, Semaphore v4 group registration, sealed bet verification, round closing, reveals,
+          ), which manages rounds, Semaphore v4 group registration, sealed bet verification, round closing, reveals,
           and payouts.
+        </li>
+        <li>
+          Hosts the immutable shielded <code>SeekerPool</code> (
+          <a
+            href={`${base.explorerBase}/address/${DEPLOYED.poolAddress}`}
+            target="_blank"
+            rel="noreferrer"
+            className="docs-ext-link mono"
+          >
+            {DEPLOYED.poolAddress.slice(0, 10)}…{DEPLOYED.poolAddress.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
+          </a>
+          ) and <code>SeekerPoolVerifier</code> (
+          <a
+            href={`${base.explorerBase}/address/${DEPLOYED.poolVerifierAddress}`}
+            target="_blank"
+            rel="noreferrer"
+            className="docs-ext-link mono"
+          >
+            {DEPLOYED.poolVerifierAddress.slice(0, 10)}…{DEPLOYED.poolVerifierAddress.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
+          </a>
+          ) for anonymous pool deposits and relayer-submitted joins.
         </li>
         <li>
           Integrates the canonical Semaphore v4 contract (<code>{SEMAPHORE_V4_BASE_SEPOLIA}</code>).

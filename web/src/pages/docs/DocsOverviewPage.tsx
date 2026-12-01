@@ -11,27 +11,29 @@ export const DocsOverviewPage: React.FC = () => {
       <div className="docs-kicker">ChainSeek Documentation</div>
       <h1 className="docs-title">Anonymous cross-chain hide-and-seek.</h1>
       <p className="docs-lead">
-        A reactive smart contract on Reactive Lasna throws a live treasure transaction onto a random destination chain.
-        Seekers place a sealed Semaphore v4 Groth16 bet on where it lands—winners split the pot and claim to a fresh,
-        unlinkable address.
+        A reactive smart contract on Reactive Lasna throws a live treasure transaction onto one of three destination
+        chains. Seekers deposit into a shielded pool, place a sealed Semaphore v4 Groth16 bet on where it lands, and
+        winners split the pot to a fresh address.
       </p>
 
       <div className="docs-callout docs-callout--warn">
         <strong>Testnet only:</strong> ChainSeek is an experimental prototype built during the Reactive Omni Buildathon
         (Track: Set It and Forget It, ID <code>4789</code>). It runs strictly on free testnets—Base Sepolia, Ethereum
-        Sepolia, and Reactive Lasna. Never send mainnet funds.
+        Sepolia, Unichain Sepolia, and Reactive Lasna. Never send mainnet funds.
       </div>
 
       <h2>The premise</h2>
       <p>
         Most on-chain prediction games leak everything: who deposited, which outcome they picked, and which wallet
-        collected the winnings. ChainSeek separates all three using <strong>Semaphore v4 zero-knowledge proofs</strong>{" "}
-        and removes off-chain keepers entirely using <strong>Reactive Network Omni</strong>.
+        collected the winnings. ChainSeek separates all three using <strong>Seeker Pool</strong> and{" "}
+        <strong>Semaphore v4 zero-knowledge proofs</strong>, and handles the cross-chain throw and settlement
+        autonomously with <strong>Reactive Network Omni</strong>.
       </p>
       <ul>
         <li>
-          <strong>Uniform entry:</strong> every player joins a round on Base Sepolia with the same{" "}
-          <code>0.0005 ETH</code> stake and a Semaphore v4 identity commitment.
+          <strong>Shielded uniform entry:</strong> every player deposits the same <code>0.0005 ETH</code> stake into{" "}
+          <code>SeekerPool</code> on Base Sepolia, then joins rounds via the gasless relayer with a fresh Semaphore v4
+          identity commitment.
         </li>
         <li>
           <strong>Sealed bets:</strong> players prove group membership in-browser with a Groth16 proof and submit a
@@ -43,8 +45,8 @@ export const DocsOverviewPage: React.FC = () => {
           and dispatches authenticated callbacks to land the treasure and settle the round.
         </li>
         <li>
-          <strong>Unlinkable exit:</strong> only winners reveal—from any fresh wallet—and collect an equal share of the
-          pot to a fresh recipient address. Losing guesses stay hidden forever.
+          <strong>Unlinkable exit:</strong> only winners reveal—via the gasless relayer (or any fresh wallet)—and
+          collect an equal share of the pot to a fresh recipient address. Losing guesses are never revealed on-chain.
         </li>
       </ul>
 

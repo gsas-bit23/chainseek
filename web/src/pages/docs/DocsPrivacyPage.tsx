@@ -30,13 +30,14 @@ export const DocsPrivacyPage: React.FC = () => {
           100-root circular history, canonical <code>PoseidonT3</code>).
         </li>
         <li>
-          <strong>Anonymous Join (relayer-submitted):</strong> Later, for any open round, the player generates a fresh
-          Semaphore v4 identity and proves in-browser via <code>SeekerPoolSpend(20)</code> (Circom +{" "}
-          <code>snarkjs</code> Groth16, 5,314 constraints) that they know a committed note in a recent pool root,
-          revealing <code>nullifierHash = Poseidon1(nullifier)</code> and binding a domain-separated 248-bit{" "}
-          <code>actionHash</code> to <code>(chainId, poolAddress, ACTION_JOIN, roundId, identityCommitment)</code>. The
-          production relayer submits <code>SeekerPool.joinRound</code>, which marks <code>nullifierHash</code> spent and
-          forwards <code>0.0005 ETH</code> directly into <code>ChainSeekGame.joinRound</code>.
+          <strong>Anonymous Join (relayer-submitted):</strong> Later, for any open round, the player uses a fresh
+          Semaphore v4 identity (click <strong>New ID</strong> in Play before joining a new round) and proves in-browser
+          via <code>SeekerPoolSpend(20)</code> (Circom + <code>snarkjs</code> Groth16, 5,314 constraints) that they know
+          a committed note in a recent pool root, revealing <code>nullifierHash = Poseidon1(nullifier)</code> and
+          binding a domain-separated 248-bit <code>actionHash</code> to{" "}
+          <code>(chainId, poolAddress, ACTION_JOIN, roundId, identityCommitment)</code>. The production relayer submits{" "}
+          <code>SeekerPool.joinRound</code>, which marks <code>nullifierHash</code> spent and forwards{" "}
+          <code>0.0005 ETH</code> directly into <code>ChainSeekGame.joinRound</code>.
         </li>
         <li>
           <strong>Gasless Withdraw (unused notes):</strong> Any unspent note can be withdrawn to any arbitrary address
@@ -50,8 +51,8 @@ export const DocsPrivacyPage: React.FC = () => {
 
       <h2>End-to-end unlinkability across every hop</h2>
       <p>
-        Once a player deposits a note into <code>SeekerPool</code> (
-        <span className="mono">{DEPLOYED.poolAddress}</span>), their depositing wallet never appears on any round
+        When using the default shielded pool + relayer flow, once a player deposits a note into <code>SeekerPool</code>{" "}
+        (<span className="mono">{DEPLOYED.poolAddress}</span>), their depositing wallet does not appear on any round
         transaction:
       </p>
       <div className="docs-table-wrap">
@@ -95,7 +96,7 @@ export const DocsPrivacyPage: React.FC = () => {
                 <strong>Reveal</strong> (<code>revealWinningBet</code>)
               </td>
               <td>Relayer wallet (winners only), winning <code>chainIdx</code>, salt, recipient</td>
-              <td>Which pool deposit or Semaphore identity owns the winning bet; losing picks stay hidden forever</td>
+              <td>Which pool deposit or Semaphore identity owns the winning bet; losing picks are never revealed on-chain</td>
             </tr>
             <tr>
               <td className="mono">04</td>
@@ -120,13 +121,20 @@ export const DocsPrivacyPage: React.FC = () => {
       </p>
       <ul>
         <li>
-          Direct <code>joinRound</code>, <code>deposit</code>, admin calls, and arbitrary calldata/targets are rejected
-          (HTTP 400). Every accepted call is simulated via <code>eth_call</code> and gas-estimated under hard per-function
-          caps before signing; reverts are never broadcast.
+          Direct <code>joinRound</code>, <code>deposit</code>, <code>openRound</code>, <code>closeRound</code>,{" "}
+          <code>finalizeRound</code>, and arbitrary calldata/targets are rejected (HTTP 400). Every accepted call is
+          simulated via <code>eth_call</code> and gas-estimated under hard per-function caps before signing; reverts are
+          never broadcast.
+        </li>
+        <li>
+          Best-effort in-memory rate limits apply per warm serverless instance (12/min and 60/hr per IP; 40/min
+          globally). The handler in <code>web/api/relay.ts</code> does not log client IPs, wallets, or request bodies,
+          though it still receives them in transit to enforce rate limits and submit transactions.
         </li>
         <li>
           <code>SeekerPool</code> is fully immutable: no owner, no admin withdraw, no verifier upgradeability. Direct
-          wallet join remains available as an opt-in fallback if you prefer not to use the pool or relayer.
+          wallet join and own-wallet send remain opt-in fallbacks (with explicit warnings), and <code>closeRound</code>{" "}
+          is gated behind an Advanced/Operator disclosure because it is not relayed.
         </li>
       </ul>
 
@@ -172,24 +180,33 @@ export const DocsPrivacyPage: React.FC = () => {
           </li>
           <li>
             <strong>Relayer, RPC &amp; Semaphore artifact CDN visibility:</strong> The testnet relayer at{" "}
-            <code>/api/relay</code> and the public Base Sepolia RPC (<code>sepolia.base.org</code>) see your HTTP IP
-            address and request timing. Likewise, Semaphore v4 bet proving fetches public circuit artifacts
-            (<code>semaphore-*.wasm</code>/<code>.zkey</code>, parameterized only by tree depth) from{" "}
-            <code>snark-artifacts.pse.dev</code> (whereas <code>SeekerPool</code> artifacts are self-hosted on this
-            origin). No wallet address, identity, or bet content is sent to the CDN, though it can observe your IP and
-            proof-generation timestamp. Anyone can also submit proofs from a fresh funded wallet or run their own
-            relayer.
+            <code>/api/relay</code> is a trusted liveness and metadata assumption: even though{" "}
+            <code>web/api/relay.ts</code> does not log IPs, wallets, or request bodies, the relayer (and hosting
+            runtime) sees your HTTP IP address, request timing, and submitted JSON payload (proofs, target contract, and
+            reveal/claim recipient) in transit. The public Base Sepolia RPC (<code>sepolia.base.org</code>) also sees
+            your IP. Likewise, Semaphore v4 bet proving fetches public circuit artifacts (<code>semaphore-*.wasm</code>/
+            <code>.zkey</code>, parameterized only by tree depth) from <code>snark-artifacts.pse.dev</code> (whereas{" "}
+            <code>SeekerPool</code> artifacts are self-hosted on this origin). No wallet address, identity, or bet
+            content is sent to the CDN, though it can observe your IP and proof-generation timestamp. Anyone can also
+            submit proofs from a fresh funded wallet or run their own relayer.
           </li>
           <li>
-            <strong>Client-side key storage:</strong> Pool notes (<code>nullifier</code>, <code>secret</code>),
-            Semaphore identities, and bet salts are stored in browser <code>localStorage</code>. Clearing browser site
-            data permanently destroys access to unspent pool notes and unrevealed winning receipts; back them up before
-            clearing storage.
+            <strong>Client-side key storage:</strong> Unspent pool notes (<code>nullifier</code>, <code>secret</code>),
+            Semaphore identities, and bet salts live in browser <code>localStorage</code>. Anyone with access to your
+            browser profile can read them, and clearing site data permanently destroys access to unspent pool notes and
+            unrevealed winning receipts. Spent pool notes are automatically purged from <code>localStorage</code> so
+            deposit and spend metadata are not kept together.
           </li>
           <li>
-            <strong>Randomness bias:</strong> <code>blockhash(targetBlock) ^ roundSalt</code> is transparent and
-            oracle-free, but high-stakes mainnet games should pair with VRF or drand to remove 1-bit block-withholding
-            grinding.
+            <strong>Post-payout linking &amp; direct wallet paths:</strong> Moving winnings from your fresh payout
+            address back into your main or deposit wallet links them on-chain. Likewise, opting into Direct wallet join,
+            Own wallet send, or calling <code>closeRound</code> from your deposit wallet links that wallet to the round.
+          </li>
+          <li>
+            <strong>Randomness limits:</strong> <code>seed = blockhash(targetBlock) ^ roundSalt</code> uses a{" "}
+            <code>roundSalt</code> passed publicly in <code>openRound</code> (not hidden), and a Base Sepolia sequencer
+            could in theory influence <code>blockhash(targetBlock)</code>. High-stakes mainnet games should use
+            verifiable randomness (VRF or a stronger commit-reveal scheme).
           </li>
         </ol>
       </div>

@@ -18,13 +18,13 @@ export const DOC_SECTIONS: DocSectionMeta[] = [
     path: "/docs/how-it-works",
     title: "How It Works",
     shortTitle: "How It Works",
-    summary: "The four beats from anonymous deposit to reactive throw and fresh payout.",
+    summary: "The four beats from shielded pool deposit to reactive throw and fresh payout.",
   },
   {
     path: "/docs/privacy",
     title: "Privacy & ZK",
     shortTitle: "Privacy",
-    summary: "Semaphore v4 Groth16 proving, nullifiers, unlinkable payouts, and honest limits.",
+    summary: "Seeker Pool and Semaphore v4 Groth16 proving, relayer, and honest limits.",
   },
   {
     path: "/docs/chains",

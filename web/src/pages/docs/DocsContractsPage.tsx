@@ -285,9 +285,9 @@ export const DocsContractsPage: React.FC = () => {
 
       <h2>Proof of Loop — Live Round #{PROOF_OF_LOOP.roundId}</h2>
       <p>
-        Completed on <code>{PROOF_OF_LOOP.completedAt}</code> with full Semaphore v4 Groth16 verification on Base
-        Sepolia. From <code>closeRound</code> emitting <code>RoundClosed</code> to Reactive Lasna executing{" "}
-        <code>react()</code> and dispatching both authenticated callbacks took approximately{" "}
+        Completed on <code>{PROOF_OF_LOOP.completedAt}</code> with shielded SeekerPool Groth16 joins and Semaphore v4
+        Groth16 sealed bets on Base Sepolia. From <code>closeRound</code> emitting <code>RoundClosed</code> to Reactive
+        Lasna executing <code>react()</code> and dispatching both authenticated callbacks took approximately{" "}
         <strong>~{PROOF_OF_LOOP.fullLoopSeconds} seconds</strong> with zero off-chain keepers.
       </p>
       <ul>
@@ -309,7 +309,7 @@ export const DocsContractsPage: React.FC = () => {
 
       {PROOF_OF_LOOP.fromCaption && <p className="docs-callout">{PROOF_OF_LOOP.fromCaption}</p>}
 
-      <h3>Distinct Unlinkable Winner Wallets</h3>
+      <h3>Winner Transaction Roles &amp; Addresses</h3>
       <div className="docs-table-wrap">
         <table className="docs-table">
           <thead>
@@ -370,7 +370,7 @@ export const DocsContractsPage: React.FC = () => {
                     {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                 </td>
-                <td className="mono">{tx.from ? <FromCell from={tx.from} /> : "—"}</td>
+                <td className="mono">{tx.from ? <FromCell from={tx.from} /> : "Reactive"}</td>
                 <td className="tx-note">{tx.note}</td>
               </tr>
             ))}
