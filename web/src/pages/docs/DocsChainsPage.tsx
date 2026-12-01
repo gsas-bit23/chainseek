@@ -184,7 +184,9 @@ export const DocsChainsPage: React.FC = () => {
           <code>ChainSeekReactive</code> as the only allowed sender.
         </li>
         <li>
-          Configured as index 2 at deploy time. <code>landTreasure</code> estimates{" "}
+          Configured as index 2 at deploy time. This vault&apos;s hex address is the same as the legacy v1
+          Ethereum Sepolia (<code>11155111</code>) vault — a CREATE nonce coincidence; they live on different
+          chains. <code>landTreasure</code> estimates{" "}
           <code>{gasFor(uni.chainId).estimate.toLocaleString()}</code> gas here, well inside its{" "}
           <code>{fmtK(gasFor(uni.chainId).limit)}</code> callback limit.
         </li>
