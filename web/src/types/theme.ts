@@ -1,6 +1,42 @@
 import type { LocalIdentityState, PoolNoteSecret, SealedBetReceipt } from "../lib/zk";
 
-export type ThemeId = "dark" | "light";
+export type ThemeId = "sonar" | "heist" | "static";
+
+export interface ThemeMeta {
+  id: ThemeId;
+  label: string;
+  shortLabel: string;
+  tagline: string;
+  accent: string;
+  surface: string;
+}
+
+export const THEME_LIST: ThemeMeta[] = [
+  {
+    id: "sonar",
+    label: "Sonar Abyss",
+    shortLabel: "Sonar",
+    tagline: "Deep-sea trench telemetry & bioluminescent ZK shadows",
+    accent: "#22d3ee",
+    surface: "#050d17",
+  },
+  {
+    id: "heist",
+    label: "Paper Heist",
+    shortLabel: "Heist",
+    tagline: "Hand-drafted blueprint vaults, wax seals & thief trails",
+    accent: "#e53935",
+    surface: "#08162b",
+  },
+  {
+    id: "static",
+    label: "Signal Static",
+    shortLabel: "Static",
+    tagline: "CRT broadcast snow, scrambled glyphs & glitch lock-on",
+    accent: "#39ff14",
+    surface: "#050608",
+  },
+];
 
 export type RoundStateLabel = "Open" | "Closed" | "Settled" | "Finalized";
 

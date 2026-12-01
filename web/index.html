@@ -1,21 +1,47 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="sonar">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#09090B" />
-    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#050d17" />
+    <meta name="color-scheme" content="dark" />
     <title>ChainSeek — Anonymous Cross-Chain Treasure Hunt</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:title" content="ChainSeek — Anonymous Cross-Chain Treasure Hunt" />
+    <meta
+      property="og:description"
+      content="A ZK-private game where players bet on which chain a hidden treasure transaction lands."
+    />
+    <meta property="og:image" content="https://chainseek.vercel.app/og-image.png" />
+    <meta property="og:url" content="https://chainseek.vercel.app" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://chainseek.vercel.app/og-image.png" />
+    <meta
+      name="description"
+      content="A ZK-private game where players bet on which chain a hidden treasure transaction lands."
+    />
     <script>
       (function () {
+        var bgMap = { sonar: "#050d17", heist: "#08162b", static: "#050608" };
+        function norm(v) {
+          if (!v) return null;
+          v = String(v).trim().toLowerCase();
+          if (v === "sonar" || v === "heist" || v === "static") return v;
+          if (v === "dark" || v === "light") return "sonar";
+          return null;
+        }
         try {
           var params = new URLSearchParams(window.location.search);
-          var q = params.get("theme");
-          var stored = localStorage.getItem("chainseek_theme");
-          var theme = q === "light" || q === "dark" ? q : stored === "light" ? "light" : "dark";
+          var theme = norm(params.get("theme")) || norm(localStorage.getItem("chainseek_theme")) || "sonar";
           document.documentElement.setAttribute("data-theme", theme);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", bgMap[theme] || "#050d17");
         } catch (e) {
-          document.documentElement.setAttribute("data-theme", "dark");
+          document.documentElement.setAttribute("data-theme", "sonar");
         }
       })();
     </script>

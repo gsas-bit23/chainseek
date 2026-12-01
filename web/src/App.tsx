@@ -1,8 +1,9 @@
 import React, { useEffect } from "react";
 import { Link, NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AnimatePresence, MotionConfig } from "motion/react";
-import { Radio, Wallet } from "lucide-react";
+import { Wallet } from "lucide-react";
 import { AppStateProvider, useAppState } from "./context/AppStateContext";
+import { ChainSeekLogo } from "./components/ChainSeekLogo";
 import { ThemeSwitcher } from "./components/ThemeSwitcher";
 import { HomePage } from "./pages/HomePage";
 import { PlayPage } from "./pages/PlayPage";
@@ -25,7 +26,7 @@ const NAV_LINKS: Array<{ to: string; label: string; end?: boolean }> = [
 ];
 
 function AppShell() {
-  const { game, theme, toggleTheme } = useAppState();
+  const { game, theme, setTheme, cycleTheme } = useAppState();
   const location = useLocation();
 
   // Reset scroll position to top on every route transition.
@@ -44,7 +45,7 @@ function AppShell() {
           <div className="landing-container nav-bar">
             <Link to="/" className="nav-brand">
               <span className="nav-brand__badge" aria-hidden="true">
-                <Radio size={16} strokeWidth={1.75} />
+                <ChainSeekLogo theme={theme} size={32} decorative />
               </span>
               <span className="nav-brand__title">ChainSeek</span>
             </Link>
@@ -63,7 +64,7 @@ function AppShell() {
             </nav>
 
             <div className="nav-right">
-              <ThemeSwitcher theme={theme} onToggle={toggleTheme} />
+              <ThemeSwitcher theme={theme} setTheme={setTheme} cycleTheme={cycleTheme} />
 
               <div className="nav-actions">
                 <button
@@ -132,7 +133,7 @@ function AppShell() {
             <div className="site-footer__left">
               <Link to="/" className="site-footer__brand">
                 <span className="nav-brand__badge" aria-hidden="true">
-                  <Radio size={16} strokeWidth={1.75} />
+                  <ChainSeekLogo theme={theme} size={32} decorative />
                 </span>
                 <span className="site-footer__title">ChainSeek</span>
               </Link>
