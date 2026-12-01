@@ -1436,6 +1436,36 @@ header nav.nav-links {
   color: var(--muted);
 }
 
+.privacy-warn {
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--warning-border);
+  background: var(--warning-muted);
+  color: var(--warning);
+}
+
+.advanced-disclosure {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--elevated);
+  padding: 10px 14px;
+}
+
+.advanced-disclosure__summary {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.advanced-disclosure__body {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
 /* Status Chips & Sealed Receipt */
 .status-chip {
   display: inline-flex;

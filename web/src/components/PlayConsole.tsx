@@ -160,6 +160,11 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
                   Direct wallet (fallback)
                 </label>
               </div>
+              {game.joinVia === "direct" && (
+                <p className="send-via__note privacy-warn" data-testid="direct-join-warning">
+                  Warning: Direct wallet join calls <code>ChainSeekGame.joinRound</code> from your connected wallet, publicly linking it to this round and your Semaphore identity.
+                </p>
+              )}
 
               {unspentPoolNotes.length > 0 && (
                 <div className="receipt-list" data-testid="pool-notes-list">
@@ -277,6 +282,11 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
               Fresh
             </button>
           </div>
+          {game.walletAddr && game.payoutRecipient.toLowerCase() === game.walletAddr.toLowerCase() && (
+            <p className="send-via__note privacy-warn" data-testid="payout-wallet-warning">
+              Warning: Payout address matches your connected wallet. Click Fresh or paste an unrelated address to avoid linking deposit and payout.
+            </p>
+          )}
 
           {game.mode === "live" && (
             <div className="send-via" role="radiogroup" aria-label="How to send bet, reveal and claim" data-testid="send-via">
@@ -302,14 +312,14 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
                   Own wallet
                 </label>
               </div>
-              <p className="send-via__note" data-testid="relayer-note">
+              <p className={`send-via__note${game.sendVia === "wallet" ? " privacy-warn" : ""}`} data-testid="relayer-note">
                 {game.sendVia === "relayer" ? (
                   <>
                     Free relayer <span className="mono">{RELAYER.address.slice(0, 6)}…{RELAYER.address.slice(-4)}</span> pays gas
                     for pool join, bet, reveal, claim &amp; withdraw — none touch your deposit wallet. Only your Seeker Pool deposit tx is public.
                   </>
                 ) : (
-                  <>Your connected wallet sends and pays gas. Use a fresh wallet, not the one that deposited to the pool.</>
+                  <>Warning: your connected wallet sends and pays gas directly, linking that wallet to your bet, reveal, or claim. Use a fresh wallet — never the one that deposited to the pool.</>
                 )}
               </p>
             </div>
@@ -369,15 +379,40 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
 
           <div className="action-bar">
             {round.state === "Open" ? (
-              <button
-                type="button"
-                className="btn btn--primary btn--full"
-                onClick={() => void game.handleSimulateCloseAndReact()}
-                disabled={!!game.busy}
-              >
-                <Sparkles size={16} strokeWidth={1.75} />
-                {game.mode === "sandbox" ? "Close & Trigger Throw" : "Close Round"}
-              </button>
+              game.mode === "sandbox" ? (
+                <button
+                  type="button"
+                  className="btn btn--primary btn--full"
+                  onClick={() => void game.handleSimulateCloseAndReact()}
+                  disabled={!!game.busy}
+                >
+                  <Sparkles size={16} strokeWidth={1.75} />
+                  Close &amp; Trigger Throw
+                </button>
+              ) : (
+                <>
+                  <p className="send-via__note">
+                    Round #{round.roundId} is open. After target block <span className="mono">{round.targetBlock}</span>, the round operator (or any unrelated wallet) triggers <code>closeRound</code> so Reactive Lasna settles the throw.
+                  </p>
+                  <details className="advanced-disclosure" data-testid="live-close-advanced">
+                    <summary className="advanced-disclosure__summary">Advanced / Operator: closeRound</summary>
+                    <div className="advanced-disclosure__body">
+                      <p className="send-via__note privacy-warn">
+                        Warning: <code>closeRound</code> is NOT relayed — it sends directly from your connected wallet. Do not click this with your Seeker Pool deposit wallet, as it publicly links that wallet to Round #{round.roundId}.
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => void game.handleSimulateCloseAndReact()}
+                        disabled={!!game.busy}
+                      >
+                        <Sparkles size={16} strokeWidth={1.75} />
+                        Close Round (connected wallet)
+                      </button>
+                    </div>
+                  </details>
+                </>
+              )
             ) : game.mode === "sandbox" ? (
               <button
                 type="button"

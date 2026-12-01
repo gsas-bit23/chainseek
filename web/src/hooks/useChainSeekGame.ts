@@ -82,7 +82,15 @@ function loadStoredBets(): StoredBetReceipt[] {
   try {
     const raw = localStorage.getItem(STORAGE_BETS_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(isStoredReceipt) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Strip any legacy *From wallet fields from older builds so no wallet address remains in localStorage.
+    return parsed.filter(isStoredReceipt).map((b) => {
+      const clean = { ...b } as StoredBetReceipt & Record<string, unknown>;
+      delete clean.betFrom;
+      delete clean.revealFrom;
+      delete clean.claimFrom;
+      return clean as StoredBetReceipt;
+    });
   } catch {
     return [];
   }
@@ -106,7 +114,22 @@ function loadStoredPoolNotes(): StoredPoolNote[] {
   try {
     const raw = localStorage.getItem(STORAGE_POOL_NOTES_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed.filter(isStoredPoolNote) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Purge spent notes and strip deposit/spend tx metadata so localStorage never links deposit tx <-> spend tx/round.
+    return parsed
+      .filter(isStoredPoolNote)
+      .filter((n) => !n.spentAt)
+      .map((n) => ({
+        id: n.id,
+        mode: n.mode,
+        poolAddress: n.poolAddress,
+        nullifier: n.nullifier,
+        secret: n.secret,
+        commitment: n.commitment,
+        nullifierHash: n.nullifierHash,
+        leafIndex: n.leafIndex,
+        depositedAt: n.depositedAt,
+      }));
   } catch {
     return [];
   }
@@ -251,8 +274,8 @@ export function useChainSeekGame(): ChainSeekGameController {
     [allPoolNotes, mode, poolScope]
   );
 
-  const patchPoolNote = useCallback((id: string, patch: Partial<StoredPoolNote>) => {
-    setAllPoolNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
+  const removePoolNote = useCallback((id: string) => {
+    setAllPoolNotes((prev) => prev.filter((n) => n.id !== id));
   }, []);
 
   const savedBets = useMemo(
@@ -489,7 +512,6 @@ export function useChainSeekGame(): ChainSeekGameController {
         id: makeNonce(),
         mode: "live",
         poolAddress: poolScope,
-        depositTx: hash,
         depositedAt: Date.now(),
       };
       setAllPoolNotes((prev) => [stored, ...prev]);
@@ -515,7 +537,7 @@ export function useChainSeekGame(): ChainSeekGameController {
       const recipient = payoutRecipient as `0x${string}`;
 
       if (mode === "sandbox") {
-        patchPoolNote(note.id, { spentAt: Date.now(), spentAction: "withdraw", spentRecipient: recipient });
+        removePoolNote(note.id);
         pushLog(`[Sandbox] Withdrew unused pool note to ${recipient.slice(0, 10)}… (gasless relayer).`);
         return;
       }
@@ -580,13 +602,7 @@ export function useChainSeekGame(): ChainSeekGameController {
           pushLog(`Pool withdraw tx: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
           await publicClient.waitForTransactionReceipt({ hash });
         }
-        patchPoolNote(note.id, {
-          leafIndex,
-          spentAt: Date.now(),
-          spentAction: "withdraw",
-          spentTx: hash,
-          spentRecipient: recipient,
-        });
+        removePoolNote(note.id);
       } catch (e) {
         setError((e as Error).message);
       } finally {
@@ -594,7 +610,7 @@ export function useChainSeekGame(): ChainSeekGameController {
         setBusy(null);
       }
     },
-    [loadPoolCommitments, mode, patchPoolNote, payoutRecipient, poolAddress, publicClient, pushLog, sendVia, walletAddr]
+    [loadPoolCommitments, mode, payoutRecipient, poolAddress, publicClient, pushLog, removePoolNote, sendVia, walletAddr]
   );
 
   const handleJoinRound = useCallback(async () => {
@@ -610,7 +626,7 @@ export function useChainSeekGame(): ChainSeekGameController {
       }));
       const unspent = poolNotes.find((n) => !n.spentAt);
       if (unspent) {
-        patchPoolNote(unspent.id, { spentAt: Date.now(), spentAction: "join", spentRoundId: round.roundId });
+        removePoolNote(unspent.id);
       }
       pushLog(
         `[Sandbox] Joined Round #${round.roundId} anonymity group with commitment ${identity.commitment.slice(0, 16)}... (+0.0005 ETH)`
@@ -694,13 +710,7 @@ export function useChainSeekGame(): ChainSeekGameController {
           pushLog(`SeekerPool joinRound tx sent: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
           await publicClient.waitForTransactionReceipt({ hash });
         }
-        patchPoolNote(note.id, {
-          leafIndex,
-          spentAt: Date.now(),
-          spentAction: "join",
-          spentTx: hash,
-          spentRoundId: round.roundId,
-        });
+        removePoolNote(note.id);
         setJoinedRound(true);
         await refreshLiveRound();
       } catch (e) {
@@ -737,7 +747,7 @@ export function useChainSeekGame(): ChainSeekGameController {
     } finally {
       setBusy(null);
     }
-  }, [gameAddress, identity.commitment, joinVia, loadPoolCommitments, mode, patchPoolNote, poolAddress, poolNotes, publicClient, pushLog, refreshLiveRound, round.betAmountWei, round.roundId, sendVia, walletAddr]);
+  }, [gameAddress, identity.commitment, joinVia, loadPoolCommitments, mode, poolAddress, poolNotes, publicClient, pushLog, refreshLiveRound, removePoolNote, round.betAmountWei, round.roundId, sendVia, walletAddr]);
 
   const handleGenerateAndSubmitBet = useCallback(async () => {
     setError(null);
@@ -830,7 +840,7 @@ export function useChainSeekGame(): ChainSeekGameController {
         throw new Error("Generated Semaphore v4 proof failed local verification.");
       }
 
-      const receipt: SealedBetReceipt & Pick<StoredBetReceipt, "betTx" | "betFrom"> = {
+      const receipt: SealedBetReceipt & Pick<StoredBetReceipt, "betTx"> = {
         roundId: round.roundId,
         chainIdx: selectedChain,
         salt,
@@ -862,7 +872,6 @@ export function useChainSeekGame(): ChainSeekGameController {
           res.explorer
         );
         receipt.betTx = res.hash;
-        receipt.betFrom = res.from;
         if (res.status !== "success") await publicClient.waitForTransactionReceipt({ hash: res.hash });
         await refreshLiveRound();
       } else if (mode === "live") {
@@ -901,7 +910,6 @@ export function useChainSeekGame(): ChainSeekGameController {
           `https://sepolia.basescan.org/tx/${hash}`
         );
         receipt.betTx = hash;
-        receipt.betFrom = walletAddr;
         await publicClient.waitForTransactionReceipt({ hash });
         await refreshLiveRound();
       } else {
@@ -1020,7 +1028,7 @@ export function useChainSeekGame(): ChainSeekGameController {
           });
           pushLog(`revealWinningBet relayed from ${res.from.slice(0, 8)}…: ${res.hash.slice(0, 12)}...`, res.explorer);
           const rcpt = res.status === "success" ? { status: "success" as const } : await publicClient.waitForTransactionReceipt({ hash: res.hash });
-          if (rcpt.status === "success") patchBet(bet.id, { revealedAt: Date.now(), revealTx: res.hash, revealFrom: res.from });
+          if (rcpt.status === "success") patchBet(bet.id, { revealedAt: Date.now(), revealTx: res.hash });
           await refreshLiveRound();
         } catch (e) {
           setError((e as Error).message);
@@ -1045,7 +1053,7 @@ export function useChainSeekGame(): ChainSeekGameController {
         });
         pushLog(`revealWinningBet tx: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
         const rcpt = await publicClient.waitForTransactionReceipt({ hash });
-        if (rcpt.status === "success") patchBet(bet.id, { revealedAt: Date.now(), revealTx: hash, revealFrom: walletAddr });
+        if (rcpt.status === "success") patchBet(bet.id, { revealedAt: Date.now(), revealTx: hash });
         await refreshLiveRound();
       } catch (e) {
         setError((e as Error).message);
@@ -1070,7 +1078,7 @@ export function useChainSeekGame(): ChainSeekGameController {
           const res = await relayCall("claimPayout", { roundId: String(bet.roundId), recipient: bet.recipient });
           pushLog(`claimPayout relayed from ${res.from.slice(0, 8)}…: ${res.hash.slice(0, 12)}...`, res.explorer);
           const rcpt = res.status === "success" ? { status: "success" as const } : await publicClient.waitForTransactionReceipt({ hash: res.hash });
-          if (rcpt.status === "success") patchBet(bet.id, { claimedAt: Date.now(), claimTx: res.hash, claimFrom: res.from });
+          if (rcpt.status === "success") patchBet(bet.id, { claimedAt: Date.now(), claimTx: res.hash });
           await refreshLiveRound();
         } catch (e) {
           setError((e as Error).message);
@@ -1095,7 +1103,7 @@ export function useChainSeekGame(): ChainSeekGameController {
         });
         pushLog(`claimPayout tx: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
         const rcpt = await publicClient.waitForTransactionReceipt({ hash });
-        if (rcpt.status === "success") patchBet(bet.id, { claimedAt: Date.now(), claimTx: hash, claimFrom: walletAddr });
+        if (rcpt.status === "success") patchBet(bet.id, { claimedAt: Date.now(), claimTx: hash });
         await refreshLiveRound();
       } catch (e) {
         setError((e as Error).message);

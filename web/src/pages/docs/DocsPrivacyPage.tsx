@@ -171,9 +171,14 @@ export const DocsPrivacyPage: React.FC = () => {
             and wait for other deposits before joining.
           </li>
           <li>
-            <strong>Relayer visibility:</strong> The testnet relayer at <code>/api/relay</code> sees your HTTP IP
-            address and request timing (like any public RPC). Anyone can also submit their own proof from a fresh funded
-            wallet or run their own relayer.
+            <strong>Relayer, RPC &amp; Semaphore artifact CDN visibility:</strong> The testnet relayer at{" "}
+            <code>/api/relay</code> and the public Base Sepolia RPC (<code>sepolia.base.org</code>) see your HTTP IP
+            address and request timing. Likewise, Semaphore v4 bet proving fetches public circuit artifacts
+            (<code>semaphore-*.wasm</code>/<code>.zkey</code>, parameterized only by tree depth) from{" "}
+            <code>snark-artifacts.pse.dev</code> (whereas <code>SeekerPool</code> artifacts are self-hosted on this
+            origin). No wallet address, identity, or bet content is sent to the CDN, though it can observe your IP and
+            proof-generation timestamp. Anyone can also submit proofs from a fresh funded wallet or run their own
+            relayer.
           </li>
           <li>
             <strong>Client-side key storage:</strong> Pool notes (<code>nullifier</code>, <code>secret</code>),

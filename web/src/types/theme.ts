@@ -77,19 +77,14 @@ export type SendVia = "relayer" | "wallet";
 /** How live round joins are performed: shielded SeekerPool (default) or direct wallet fallback. */
 export type JoinVia = "pool" | "direct";
 
-/** A shielded SeekerPool deposit note persisted locally in the browser (never sent on-chain). */
+/** An unspent shielded SeekerPool deposit note persisted locally in the browser (never sent on-chain; purged once spent). */
 export interface StoredPoolNote extends PoolNoteSecret {
   id: string;
   mode: GameMode;
   poolAddress: string;
   leafIndex?: number;
-  depositTx?: string;
   depositedAt: number;
   spentAt?: number;
-  spentAction?: "join" | "withdraw";
-  spentTx?: string;
-  spentRoundId?: number;
-  spentRecipient?: string;
 }
 
 /**
@@ -104,15 +99,12 @@ export interface StoredBetReceipt extends SealedBetReceipt {
   /** Sandbox rounds restart at #1 every session, so sandbox receipts are also bound to a session nonce. */
   sandboxSession?: string;
   createdAt: number;
-  /** Live bet tx + sender (the relayer address when sent gaslessly). */
+  /** Live bet tx hash (never stores a player wallet address). */
   betTx?: string;
-  betFrom?: string;
   revealedAt?: number;
   revealTx?: string;
-  revealFrom?: string;
   claimedAt?: number;
   claimTx?: string;
-  claimFrom?: string;
 }
 
 export interface ChainSeekGameController {
