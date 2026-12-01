@@ -1,29 +1,58 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { RELAYER } from "../../config/chains";
+import { DEPLOYED, RELAYER } from "../../config/chains";
 
 export const DocsPrivacyPage: React.FC = () => {
   return (
     <div className="docs-prose">
       <div className="docs-kicker">Zero-Knowledge Architecture</div>
-      <h1 className="docs-title">Privacy &amp; Semaphore v4 ZK</h1>
+      <h1 className="docs-title">Privacy, Seeker Pool &amp; Semaphore v4 ZK</h1>
       <p className="docs-lead">
-        ChainSeek achieves full Phase 1 zero-knowledge betting using canonical Semaphore v4 Groth16 proofs verified
-        on-chain on Base Sepolia, plus a built-in commit-reveal fallback toggle.
+        ChainSeek combines two independent BN254 Groth16 zero-knowledge systems on Base Sepolia: a Tornado /
+        Privacy-Pools style <strong>Seeker Pool</strong> (<code>SeekerPool</code>) that unlinks deposits from round
+        joins, and canonical <strong>Semaphore v4</strong> proofs that unlink round joins from sealed chain picks and
+        payouts.
       </p>
 
-      <h2>Semaphore v4 Groth16 in the browser</h2>
+      <h2>Why the Seeker Pool uses an independent note (not your Semaphore ID)</h2>
       <p>
-        When you seal a bet in either <strong>Live Base Sepolia</strong> or <strong>Browser ZK Sandbox</strong> mode,
-        your browser runs the real <code>@semaphore-protocol/proof</code> v4 prover over BN254 via{" "}
-        <code>snarkjs</code> WASM. Your identity secret never leaves your device—only the zero-knowledge proof,
-        nullifier, Merkle root, and 248-bit sealed message are broadcast.
+        If a player deposited into a pool using the <em>same</em> Semaphore v4 identity commitment that they later
+        inserted into a round&apos;s Semaphore group, anyone could match the deposit commitment to the round&apos;s{" "}
+        <code>MemberJoined</code> event and immediately link wallet to round. Instead, <code>SeekerPool</code> uses a
+        completely separate note <code>(nullifier, secret)</code> generated locally in the browser:
       </p>
+      <ul>
+        <li>
+          <strong>Deposit (one public tx):</strong> Player calls <code>SeekerPool.deposit(commitment)</code> with the
+          fixed <code>0.0005 ETH</code> denomination, where <code>commitment = Poseidon2(nullifier, secret)</code> is
+          inserted into a depth-20 incremental Poseidon Merkle tree (capacity <code>2^20 = 1,048,576</code> notes,
+          100-root circular history, canonical <code>PoseidonT3</code>).
+        </li>
+        <li>
+          <strong>Anonymous Join (relayer-submitted):</strong> Later, for any open round, the player generates a fresh
+          Semaphore v4 identity and proves in-browser via <code>SeekerPoolSpend(20)</code> (Circom +{" "}
+          <code>snarkjs</code> Groth16, 5,314 constraints) that they know a committed note in a recent pool root,
+          revealing <code>nullifierHash = Poseidon1(nullifier)</code> and binding a domain-separated 248-bit{" "}
+          <code>actionHash</code> to <code>(chainId, poolAddress, ACTION_JOIN, roundId, identityCommitment)</code>. The
+          production relayer submits <code>SeekerPool.joinRound</code>, which marks <code>nullifierHash</code> spent and
+          forwards <code>0.0005 ETH</code> directly into <code>ChainSeekGame.joinRound</code>.
+        </li>
+        <li>
+          <strong>Gasless Withdraw (unused notes):</strong> Any unspent note can be withdrawn to any arbitrary address
+          via the same circuit with <code>actionHash</code> bound to{" "}
+          <code>(chainId, poolAddress, ACTION_WITHDRAW, recipient)</code>, submitted by the relayer so the user needs no
+          gas at the destination wallet. Because <code>actionHash</code> is quadratically constrained in R1CS, the
+          relayer cannot alter <code>roundId</code>, <code>identityCommitment</code>, or <code>recipient</code>, nor
+          replay a join proof as a withdrawal.
+        </li>
+      </ul>
 
-      <h2>How the 4-wallet unlinkability works</h2>
+      <h2>End-to-end unlinkability across every hop</h2>
       <p>
-        A player can complete an entire winning round across four completely unrelated on-chain addresses:
+        Once a player deposits a note into <code>SeekerPool</code> (
+        <span className="mono">{DEPLOYED.poolAddress}</span>), their depositing wallet never appears on any round
+        transaction:
       </p>
       <div className="docs-table-wrap">
         <table className="docs-table">
@@ -37,36 +66,44 @@ export const DocsPrivacyPage: React.FC = () => {
           </thead>
           <tbody>
             <tr>
+              <td className="mono">00</td>
+              <td>
+                <strong>Pool Deposit</strong> (<code>SeekerPool.deposit</code>)
+              </td>
+              <td>Player wallet, fixed <code>0.0005 ETH</code>, Poseidon note commitment</td>
+              <td>Which round will be joined, Semaphore ID, chain pick, payout address</td>
+            </tr>
+            <tr>
               <td className="mono">01</td>
               <td>
-                <strong>Join</strong> (<code>joinRound</code>)
+                <strong>Join from Pool</strong> (<code>SeekerPool.joinRound</code>)
               </td>
-              <td>Depositor wallet, uniform <code>0.0005 ETH</code> stake, identity commitment</td>
-              <td>Future chain pick, payout address</td>
+              <td>Relayer wallet (<span className="mono">{RELAYER.address.slice(0, 6)}…{RELAYER.address.slice(-4)}</span>), Groth16 proof, pool nullifierHash, fresh Semaphore identity commitment</td>
+              <td>Which pool deposit (wallet) funded this join</td>
             </tr>
             <tr>
               <td className="mono">02</td>
               <td>
-                <strong>Bet</strong> (<code>submitSealedBet</code>)
+                <strong>Sealed Bet</strong> (<code>submitSealedBet</code>)
               </td>
-              <td>Relayer wallet (free ChainSeek relayer by default), Groth16 proof, nullifier, 248-bit sealed hash</td>
-              <td>Which depositor placed the bet, chain pick, recipient</td>
+              <td>Relayer wallet, Semaphore v4 Groth16 proof, round nullifier, 248-bit sealed message</td>
+              <td>Which round member placed the bet, chain pick, recipient</td>
             </tr>
             <tr>
               <td className="mono">03</td>
               <td>
                 <strong>Reveal</strong> (<code>revealWinningBet</code>)
               </td>
-              <td>Relayer (or any fresh wallet), winning <code>chainIdx</code>, salt, recipient</td>
-              <td>Which depositor or identity owns the bet</td>
+              <td>Relayer wallet (winners only), winning <code>chainIdx</code>, salt, recipient</td>
+              <td>Which pool deposit or Semaphore identity owns the winning bet; losing picks stay hidden forever</td>
             </tr>
             <tr>
               <td className="mono">04</td>
               <td>
                 <strong>Claim</strong> (<code>claimPayout</code>)
               </td>
-              <td>Relayer (or anyone) sends it; fresh payout recipient receives equal ETH share</td>
-              <td>No link back to the depositor wallet</td>
+              <td>Relayer wallet sends it; brand-new payout recipient receives equal ETH share</td>
+              <td>No on-chain link back to any pool deposit wallet</td>
             </tr>
           </tbody>
         </table>
@@ -74,85 +111,90 @@ export const DocsPrivacyPage: React.FC = () => {
 
       <h2>Free gasless relayer</h2>
       <p>
-        In Live mode, <strong>Send privately via relayer</strong> is the default. Your browser builds the same proof
-        and arguments as before and POSTs them to <code>/api/relay</code>. A server-side wallet (
-        <span className="mono">{RELAYER.address}</span>) pays the gas and sends <code>submitSealedBet</code>,{" "}
-        <code>revealWinningBet</code>, and <code>claimPayout</code>. On-chain, those three transactions come{" "}
-        <code>from</code> the relayer, not from the wallet that joined, so they are unlinked from your deposit. The
-        contract never checks <code>msg.sender</code> on these calls.
+        In Live mode, both <strong>Join from Pool</strong> and <strong>Send privately via relayer</strong> are the
+        defaults. Your browser proves locally and POSTs JSON arguments to <code>/api/relay</code>. A dedicated
+        server-side wallet (<span className="mono">{RELAYER.address}</span>) pays gas for exactly five whitelisted
+        calls on Base Sepolia: <code>poolJoinRound</code> and <code>poolWithdraw</code> on <code>SeekerPool</code>, plus{" "}
+        <code>submitSealedBet</code>, <code>revealWinningBet</code>, and <code>claimPayout</code> on{" "}
+        <code>ChainSeekGame</code>.
       </p>
       <ul>
         <li>
-          The relayer only accepts those three functions on the live <code>ChainSeekGame</code> on Base Sepolia. It
-          simulates each call first, caps gas, and rate-limits per IP. It never sends <code>joinRound</code>: the
-          deposit has to come from your own wallet.
+          Direct <code>joinRound</code>, <code>deposit</code>, admin calls, and arbitrary calldata/targets are rejected
+          (HTTP 400). Every accepted call is simulated via <code>eth_call</code> and gas-estimated under hard per-function
+          caps before signing; reverts are never broadcast.
         </li>
         <li>
-          It is free on testnet and run by the ChainSeek demo. It can see your request IP and timing, like any RPC
-          you use. If it is busy or empty, switch to <strong>Own wallet</strong> and send from a fresh address.
+          <code>SeekerPool</code> is fully immutable: no owner, no admin withdraw, no verifier upgradeability. Direct
+          wallet join remains available as an opt-in fallback if you prefer not to use the pool or relayer.
         </li>
       </ul>
 
-      <h2>Key cryptographic primitives</h2>
+      <h2>Circuit &amp; trusted setup transparency</h2>
       <ul>
         <li>
-          <strong>Identity commitment:</strong> derived locally from a random Semaphore v4 secret trapdoor and added to
-          the round&apos;s LeanIMT group when you call <code>joinRound</code>.
+          <strong>Circuit:</strong> <code>circuits/seeker_pool.circom</code> (<code>SeekerPoolSpend(20)</code>, 5,314
+          R1CS constraints, 3 public inputs: <code>[root, nullifierHash, actionHash]</code>). Compiled with{" "}
+          <code>circom 2.1.9</code>; browser and Node proving run via <code>snarkjs 0.7.5</code>.
         </li>
         <li>
-          <strong>Nullifier (no double-betting):</strong> each proof binds <code>scope = roundId</code>. Semaphore
-          deterministically derives a unique nullifier per identity per round—reusing an identity in the same round
-          reverts on-chain without revealing which member tried.
+          <strong>Phase 1 (Universal Powers of Tau):</strong> Official Hermez / Polygon Perpetual Powers of Tau{" "}
+          <code>powersOfTau28_hez_final_14.ptau</code> (Blake2b-512{" "}
+          <code>eeefbcf7c3803b52…06f17a831c1</code> verified against <code>iden3/snarkjs</code>).
         </li>
         <li>
-          <strong>248-bit sealed message:</strong>{" "}
-          <code>uint256(keccak256(abi.encode(chainIdx, salt, recipient))) &gt;&gt; 8</code> fits safely inside the
-          BN254 scalar field and binds the chain pick, 32-byte salt, and fresh payout recipient together.
+          <strong>Phase 2 (Circuit-specific):</strong> Single-contributor testnet setup finalized with a public Base
+          Sepolia blockhash beacon (block <code>65832690</code>, hash <code>0xa38abfe5…3110</code>) and verified via{" "}
+          <code>snarkjs zkey verify</code>. <strong>Trust assumption:</strong> because testnet Phase 2 used a single
+          contributor, a mainnet deployment must run an open multi-party Phase 2 MPC ceremony so no single party can
+          know the toxic waste (which would allow forging spend proofs, though never deanonymizing deposits).
         </li>
         <li>
-          <strong>Losing picks stay private forever:</strong> only winners ever call <code>revealWinningBet</code>. If
-          your pick did not match the winning chain, you simply never reveal your salt—your guess and recipient never
-          appear on-chain.
+          <strong>Semaphore v4:</strong> Uses the canonical Semaphore v4 contracts and trusted setup deployed on Base
+          Sepolia (<code>0x8A1fd199…c693D</code>). Neither <code>SeekerPool</code> nor <code>ChainSeekGame</code> has
+          undergone a third-party security audit; this deployment is for testnet demonstration only.
         </li>
       </ul>
 
-      <h2>Commit-reveal fallback (<code>zkMode = false</code>)</h2>
-      <p>
-        <code>ChainSeekGame</code> also supports a config-level Phase 2 fallback via{" "}
-        <code>openRoundWithMode(..., zkMode = false)</code>. In commit-reveal rounds, players call{" "}
-        <code>submitCommitBet(roundId, sealedMessage)</code> directly with their stake, reusing the exact same sealed
-        message format, Reactive Lasna settlement, stealth treasure landing, reveal, split, and rollover pipeline.
-      </p>
-
-      <h2>Honest privacy &amp; randomness limits</h2>
+      <h2>Honest privacy &amp; operational limits</h2>
       <div className="docs-callout">
         <ol>
           <li>
-            <strong>Anonymity set size:</strong> Semaphore privacy is bounded by the number of distinct depositors in a
-            round. In a 2–3 player demo round, timing correlation between <code>joinRound</code> and{" "}
-            <code>submitSealedBet</code> can narrow suspects unless players join early and relay later.
+            <strong>Anonymity set size:</strong> Pool unlinkability is bounded by the number of unspent/compatible
+            deposits in <code>SeekerPool</code> at spend time. With only a handful of testnet deposits, the anonymity
+            set is small.
           </li>
           <li>
-            <strong>What the relayer does not hide:</strong> your <code>joinRound</code> deposit stays public (wallet,
-            stake, identity commitment). The relayer removes the gas-payer link for bet, reveal, and claim. It does not
-            remove timing: in a small round, a join followed quickly by a relayed bet can still narrow suspects. Sending
-            from your original deposit wallet with <strong>Own wallet</strong> links those hops yourself.
+            <strong>Deposit tx is public &amp; timing correlation:</strong> Your <code>SeekerPool.deposit</code>{" "}
+            transaction is public on-chain (wallet, timestamp, <code>0.0005 ETH</code>). Depositing and immediately
+            joining a round seconds later creates a timing correlation; for stronger privacy, deposit well in advance
+            and wait for other deposits before joining.
+          </li>
+          <li>
+            <strong>Relayer visibility:</strong> The testnet relayer at <code>/api/relay</code> sees your HTTP IP
+            address and request timing (like any public RPC). Anyone can also submit their own proof from a fresh funded
+            wallet or run their own relayer.
+          </li>
+          <li>
+            <strong>Client-side key storage:</strong> Pool notes (<code>nullifier</code>, <code>secret</code>),
+            Semaphore identities, and bet salts are stored in browser <code>localStorage</code>. Clearing browser site
+            data permanently destroys access to unspent pool notes and unrevealed winning receipts; back them up before
+            clearing storage.
           </li>
           <li>
             <strong>Randomness bias:</strong> <code>blockhash(targetBlock) ^ roundSalt</code> is transparent and
-            oracle-free, but a sequencer controlling <code>targetBlock</code> could theoretically withhold a block for
-            1-bit grinding on high-value pots. Suitable for testnet games; high-stakes production deployments should
-            pair with VRF or drand.
+            oracle-free, but high-stakes mainnet games should pair with VRF or drand to remove 1-bit block-withholding
+            grinding.
           </li>
         </ol>
       </div>
 
       <div className="docs-cta-row">
         <Link to="/play" className="btn btn--primary">
-          Generate a Groth16 proof in Sandbox <ArrowRight size={16} strokeWidth={1.75} />
+          Try Seeker Pool &amp; Groth16 on /play <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
         <Link to="/proof" className="btn btn--secondary">
-          See 4-wallet proof on-chain
+          Inspect the pool-joined round on-chain
         </Link>
       </div>
     </div>

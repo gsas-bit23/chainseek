@@ -15,27 +15,34 @@ import {
   DEPLOYED,
   GAME_ABI,
   PLAYABLE_CHAINS,
+  POOL_ABI,
   PROOF_OF_LOOP,
   TARGET_CHAINS,
 } from "../config/chains";
 import {
+  computePoolJoinActionHash,
+  computePoolWithdrawActionHash,
   computeSealedMessage,
   createFreshIdentity,
+  createPoolNote,
+  generateBrowserPoolSpendProof,
   generateBrowserSemaphoreProof,
   generateRandomSalt,
   type LocalIdentityState,
   type SealedBetReceipt,
 } from "../lib/zk";
-import { relayCall, relayerServes } from "../lib/relay";
+import { relayCall, relayerServes, relayerServesPool } from "../lib/relay";
 import { FALLBACK_WINDOW_BLOCKS, findRoundOpenBlock, getLogsChunked, type LogClient } from "../lib/logs";
 import type {
   ActivityEntry,
   ChainSeekGameController,
   GameMode,
+  JoinVia,
   RoundStateLabel,
   RoundView,
   SendVia,
   StoredBetReceipt,
+  StoredPoolNote,
   VisualPulseState,
 } from "../types/theme";
 
@@ -48,9 +55,11 @@ const STORAGE_ID_KEY = "chainseek_semaphore_identity_v4";
  */
 const STORAGE_BETS_KEY = "chainseek_sealed_bets_v5";
 const LEGACY_BETS_KEY = "chainseek_sealed_bets_v4";
+const STORAGE_POOL_NOTES_KEY = "chainseek_pool_notes_v1";
 
 const ROUND_OPENED_EVENT = GAME_ABI.find((x) => x.type === "event" && x.name === "RoundOpened") as never;
 const MEMBER_JOINED_EVENT = GAME_ABI.find((x) => x.type === "event" && x.name === "MemberJoined") as never;
+const POOL_DEPOSITED_EVENT = POOL_ABI.find((x) => x.type === "event" && x.name === "Deposited") as never;
 
 function makeNonce(): string {
   const bytes = new Uint8Array(8);
@@ -74,6 +83,30 @@ function loadStoredBets(): StoredBetReceipt[] {
     const raw = localStorage.getItem(STORAGE_BETS_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter(isStoredReceipt) : [];
+  } catch {
+    return [];
+  }
+}
+
+function isStoredPoolNote(x: unknown): x is StoredPoolNote {
+  const n = x as Partial<StoredPoolNote> | null;
+  return (
+    !!n &&
+    typeof n.id === "string" &&
+    (n.mode === "sandbox" || n.mode === "live") &&
+    typeof n.poolAddress === "string" &&
+    typeof n.nullifier === "string" &&
+    typeof n.secret === "string" &&
+    typeof n.commitment === "string" &&
+    typeof n.nullifierHash === "string"
+  );
+}
+
+function loadStoredPoolNotes(): StoredPoolNote[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_POOL_NOTES_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter(isStoredPoolNote) : [];
   } catch {
     return [];
   }
@@ -124,9 +157,14 @@ function makeInitialSandboxRound(): RoundView {
 export function useChainSeekGame(): ChainSeekGameController {
   const [mode, setModeState] = useState<GameMode>(DEPLOYED.gameAddress ? "live" : "sandbox");
   const [gameAddress, setGameAddress] = useState<string>(DEPLOYED.gameAddress);
+  const poolAddress = DEPLOYED.poolAddress;
   const [walletAddr, setWalletAddr] = useState<`0x${string}` | null>(null);
-  // Live mode: bet / reveal / claim go through the free gasless relayer by default (own wallet = fallback).
+  // Live mode: pool-join, bet, reveal, claim, and withdraw go through the free gasless relayer by default.
   const [sendVia, setSendVia] = useState<SendVia>("relayer");
+  const [joinVia, setJoinVia] = useState<JoinVia>("pool");
+  const [poolDepositCount, setPoolDepositCount] = useState<number>(0);
+  const [poolProving, setPoolProving] = useState<boolean>(false);
+  const [allPoolNotes, setAllPoolNotes] = useState<StoredPoolNote[]>(loadStoredPoolNotes);
 
   const [identity, setIdentity] = useState<LocalIdentityState>(() => {
     try {
@@ -199,7 +237,23 @@ export function useChainSeekGame(): ChainSeekGameController {
     } catch {}
   }, [allBets]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_POOL_NOTES_KEY, JSON.stringify(allPoolNotes));
+    } catch {}
+  }, [allPoolNotes]);
+
   const scopeAddress = gameAddress.toLowerCase();
+  const poolScope = poolAddress.toLowerCase();
+
+  const poolNotes = useMemo(
+    () => allPoolNotes.filter((n) => n.mode === mode && n.poolAddress === poolScope),
+    [allPoolNotes, mode, poolScope]
+  );
+
+  const patchPoolNote = useCallback((id: string, patch: Partial<StoredPoolNote>) => {
+    setAllPoolNotes((prev) => prev.map((n) => (n.id === id ? { ...n, ...patch } : n)));
+  }, []);
 
   const savedBets = useMemo(
     () => allBets.filter((b) => b.mode === mode && b.gameAddress === scopeAddress),
@@ -317,10 +371,22 @@ export function useChainSeekGame(): ChainSeekGameController {
         winnerCount: Number(r.winnerCount),
         payoutPerWinnerWei: r.payoutPerWinner,
       });
+      if (isAddress(poolAddress)) {
+        try {
+          const nextIdx = (await publicClient.readContract({
+            address: poolAddress as `0x${string}`,
+            abi: POOL_ABI,
+            functionName: "nextIndex",
+          })) as number;
+          setPoolDepositCount(Number(nextIdx));
+        } catch {
+          // ignore if pool RPC fails transiently
+        }
+      }
     } catch {
       // Keep the latest verified round snapshot silently when offline/rate-limited
     }
-  }, [gameAddress, publicClient]);
+  }, [gameAddress, poolAddress, publicClient]);
 
   const setMode = useCallback(
     (nextMode: GameMode) => {
@@ -352,6 +418,185 @@ export function useChainSeekGame(): ChainSeekGameController {
     pushLog(`Generated fresh Semaphore v4 identity commitment: ${fresh.commitment.slice(0, 18)}...`);
   }, [pushLog]);
 
+  const loadPoolCommitments = useCallback(async (): Promise<bigint[]> => {
+    const addr = poolAddress as `0x${string}`;
+    const total = Number(
+      await publicClient.readContract({
+        address: addr,
+        abi: POOL_ABI,
+        functionName: "nextIndex",
+      })
+    );
+    if (total === 0) return [];
+    const latest = await publicClient.getBlockNumber();
+    const events = await getLogsChunked<{ args: { commitment: bigint; leafIndex: number } }>(
+      publicClient as unknown as LogClient,
+      {
+        address: addr,
+        event: POOL_DEPOSITED_EVENT,
+        fromBlock: DEPLOYED.poolDeployBlock,
+        toBlock: latest,
+        stopAfter: total,
+      }
+    );
+    events.sort((a, b) => Number(a.args.leafIndex) - Number(b.args.leafIndex));
+    return events.map((ev) => ev.args.commitment);
+  }, [poolAddress, publicClient]);
+
+  const handleDepositToPool = useCallback(async () => {
+    setError(null);
+    const noteSecret = createPoolNote();
+
+    if (mode === "sandbox") {
+      const stored: StoredPoolNote = {
+        ...noteSecret,
+        id: makeNonce(),
+        mode: "sandbox",
+        poolAddress: poolScope,
+        leafIndex: poolNotes.length,
+        depositedAt: Date.now(),
+      };
+      setAllPoolNotes((prev) => [stored, ...prev]);
+      pushLog(
+        `[Sandbox] Deposited 0.0005 ETH note into SeekerPool (commitment ${noteSecret.commitment.slice(0, 14)}…).`
+      );
+      return;
+    }
+
+    if (!walletAddr || !isAddress(poolAddress)) {
+      setError("Connect your wallet on Base Sepolia to deposit 0.0005 ETH into the Seeker Pool.");
+      return;
+    }
+
+    setBusy("Depositing note to Seeker Pool...");
+    try {
+      const eth = (window as unknown as { ethereum: Parameters<typeof custom>[0] }).ethereum;
+      const wc = createWalletClient({ account: walletAddr, chain: BASE_SEPOLIA_CHAIN, transport: custom(eth) });
+      const hash = await wc.writeContract({
+        address: poolAddress as `0x${string}`,
+        abi: POOL_ABI,
+        functionName: "deposit",
+        args: [BigInt(noteSecret.commitment)],
+        value: round.betAmountWei,
+      });
+      pushLog(
+        `SeekerPool deposit sent (0.0005 ETH): ${hash.slice(0, 12)}...`,
+        `https://sepolia.basescan.org/tx/${hash}`
+      );
+      await publicClient.waitForTransactionReceipt({ hash });
+      const stored: StoredPoolNote = {
+        ...noteSecret,
+        id: makeNonce(),
+        mode: "live",
+        poolAddress: poolScope,
+        depositTx: hash,
+        depositedAt: Date.now(),
+      };
+      setAllPoolNotes((prev) => [stored, ...prev]);
+      await refreshLiveRound();
+      pushLog(
+        `Saved shielded pool note locally (commitment ${noteSecret.commitment.slice(0, 14)}…). Join any round privately via relayer.`
+      );
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  }, [mode, poolAddress, poolNotes.length, poolScope, publicClient, pushLog, refreshLiveRound, round.betAmountWei, walletAddr]);
+
+  const handleWithdrawFromPool = useCallback(
+    async (note: StoredPoolNote) => {
+      setError(null);
+      if (note.spentAt) return;
+      if (!isAddress(payoutRecipient)) {
+        setError("Enter a valid EVM address in Payout address before withdrawing.");
+        return;
+      }
+      const recipient = payoutRecipient as `0x${string}`;
+
+      if (mode === "sandbox") {
+        patchPoolNote(note.id, { spentAt: Date.now(), spentAction: "withdraw", spentRecipient: recipient });
+        pushLog(`[Sandbox] Withdrew unused pool note to ${recipient.slice(0, 10)}… (gasless relayer).`);
+        return;
+      }
+
+      setPoolProving(true);
+      setBusy("Proving pool withdrawal...");
+      try {
+        const commitments = await loadPoolCommitments();
+        const leafIndex = commitments.findIndex((c) => c === BigInt(note.commitment));
+        if (leafIndex < 0) {
+          throw new Error("Pool deposit commitment not found on-chain yet. Wait a block and retry.");
+        }
+        const actionHash = computePoolWithdrawActionHash(BASE_SEPOLIA_CHAIN.id, poolAddress, recipient);
+        pushLog("Generating SeekerPool Groth16 withdrawal proof in browser (snarkjs WASM)...");
+        const { proof, root, nullifierHash, proveMs, verified } = await generateBrowserPoolSpendProof({
+          note,
+          commitments,
+          leafIndex,
+          actionHash,
+        });
+        if (!verified) throw new Error("Generated SeekerPool withdrawal proof failed local verification.");
+
+        const useRelayer = sendVia === "relayer" && relayerServesPool(poolAddress);
+        let hash: `0x${string}`;
+        if (useRelayer) {
+          const res = await relayCall("poolWithdraw", {
+            proof,
+            root: root.toString(),
+            nullifierHash: nullifierHash.toString(),
+            recipient,
+          });
+          hash = res.hash;
+          pushLog(
+            `Pool withdraw relayed from ${res.from.slice(0, 8)}… (${proveMs}ms proof) → ${recipient.slice(0, 8)}…`,
+            res.explorer
+          );
+          if (res.status !== "success") await publicClient.waitForTransactionReceipt({ hash });
+        } else {
+          if (!walletAddr) {
+            throw new Error("Connect a fresh wallet or switch to the relayer to submit the withdrawal.");
+          }
+          const eth = (window as unknown as { ethereum: Parameters<typeof custom>[0] }).ethereum;
+          const wc = createWalletClient({ account: walletAddr, chain: BASE_SEPOLIA_CHAIN, transport: custom(eth) });
+          hash = await wc.writeContract({
+            address: poolAddress as `0x${string}`,
+            abi: POOL_ABI,
+            functionName: "withdraw",
+            args: [
+              {
+                pA: [BigInt(proof.pA[0]), BigInt(proof.pA[1])],
+                pB: [
+                  [BigInt(proof.pB[0][0]), BigInt(proof.pB[0][1])],
+                  [BigInt(proof.pB[1][0]), BigInt(proof.pB[1][1])],
+                ],
+                pC: [BigInt(proof.pC[0]), BigInt(proof.pC[1])],
+              },
+              root,
+              nullifierHash,
+              recipient,
+            ],
+          });
+          pushLog(`Pool withdraw tx: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
+          await publicClient.waitForTransactionReceipt({ hash });
+        }
+        patchPoolNote(note.id, {
+          leafIndex,
+          spentAt: Date.now(),
+          spentAction: "withdraw",
+          spentTx: hash,
+          spentRecipient: recipient,
+        });
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setPoolProving(false);
+        setBusy(null);
+      }
+    },
+    [loadPoolCommitments, mode, patchPoolNote, payoutRecipient, poolAddress, publicClient, pushLog, sendVia, walletAddr]
+  );
+
   const handleJoinRound = useCallback(async () => {
     setError(null);
     if (mode === "sandbox") {
@@ -363,17 +608,116 @@ export function useChainSeekGame(): ChainSeekGameController {
         memberCount: prev.memberCount + 1,
         potWei: prev.potWei + prev.betAmountWei,
       }));
+      const unspent = poolNotes.find((n) => !n.spentAt);
+      if (unspent) {
+        patchPoolNote(unspent.id, { spentAt: Date.now(), spentAction: "join", spentRoundId: round.roundId });
+      }
       pushLog(
         `[Sandbox] Joined Round #${round.roundId} anonymity group with commitment ${identity.commitment.slice(0, 16)}... (+0.0005 ETH)`
       );
       return;
     }
 
+    // Default live path: anonymous join from shielded SeekerPool via Groth16 proof + gasless relayer
+    if (joinVia === "pool") {
+      const note = poolNotes.find((n) => !n.spentAt);
+      if (!note) {
+        setError("No unspent Seeker Pool note in this browser. Deposit 0.0005 ETH to the pool first, or choose Direct wallet fallback.");
+        return;
+      }
+      setPoolProving(true);
+      setBusy("Proving anonymous pool join...");
+      try {
+        const commitments = await loadPoolCommitments();
+        const leafIndex = commitments.findIndex((c) => c === BigInt(note.commitment));
+        if (leafIndex < 0) {
+          throw new Error("Pool deposit commitment not found on-chain yet. Wait a block and retry.");
+        }
+        const roundIdBn = BigInt(round.roundId);
+        const idCommitmentBn = BigInt(identity.commitment);
+        const actionHash = computePoolJoinActionHash(
+          BASE_SEPOLIA_CHAIN.id,
+          poolAddress,
+          roundIdBn,
+          idCommitmentBn
+        );
+        pushLog("Generating SeekerPool Groth16 spend proof in browser (snarkjs WASM)...");
+        const { proof, root, nullifierHash, proveMs, verified } = await generateBrowserPoolSpendProof({
+          note,
+          commitments,
+          leafIndex,
+          actionHash,
+        });
+        if (!verified) throw new Error("Generated SeekerPool spend proof failed local verification.");
+
+        const useRelayer = sendVia === "relayer" && relayerServesPool(poolAddress) && relayerServes(gameAddress);
+        let hash: `0x${string}`;
+        if (useRelayer) {
+          const res = await relayCall("poolJoinRound", {
+            proof,
+            root: root.toString(),
+            nullifierHash: nullifierHash.toString(),
+            roundId: String(round.roundId),
+            identityCommitment: identity.commitment,
+          });
+          hash = res.hash;
+          pushLog(
+            `Joined Round #${round.roundId} from SeekerPool via relayer ${res.from.slice(0, 8)}… (${proveMs}ms proof). Tx: ${hash.slice(0, 12)}...`,
+            res.explorer
+          );
+          if (res.status !== "success") await publicClient.waitForTransactionReceipt({ hash });
+        } else {
+          if (!walletAddr) {
+            throw new Error("Connect a fresh wallet or switch to the relayer to submit the pool join proof.");
+          }
+          const eth = (window as unknown as { ethereum: Parameters<typeof custom>[0] }).ethereum;
+          const wc = createWalletClient({ account: walletAddr, chain: BASE_SEPOLIA_CHAIN, transport: custom(eth) });
+          hash = await wc.writeContract({
+            address: poolAddress as `0x${string}`,
+            abi: POOL_ABI,
+            functionName: "joinRound",
+            args: [
+              {
+                pA: [BigInt(proof.pA[0]), BigInt(proof.pA[1])],
+                pB: [
+                  [BigInt(proof.pB[0][0]), BigInt(proof.pB[0][1])],
+                  [BigInt(proof.pB[1][0]), BigInt(proof.pB[1][1])],
+                ],
+                pC: [BigInt(proof.pC[0]), BigInt(proof.pC[1])],
+              },
+              root,
+              nullifierHash,
+              roundIdBn,
+              idCommitmentBn,
+            ],
+          });
+          pushLog(`SeekerPool joinRound tx sent: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
+          await publicClient.waitForTransactionReceipt({ hash });
+        }
+        patchPoolNote(note.id, {
+          leafIndex,
+          spentAt: Date.now(),
+          spentAction: "join",
+          spentTx: hash,
+          spentRoundId: round.roundId,
+        });
+        setJoinedRound(true);
+        await refreshLiveRound();
+      } catch (e) {
+        setError((e as Error).message);
+      } finally {
+        setPoolProving(false);
+        setBusy(null);
+      }
+      return;
+    }
+
+    // Direct wallet fallback (public joinRound on ChainSeekGame)
     if (!walletAddr || !isAddress(gameAddress)) {
       setError("Connect wallet and ensure a deployed Base Sepolia ChainSeekGame address is configured.");
       return;
     }
-    setBusy("Joining round...");
+    setBusy("Joining round directly...");
     try {
       const eth = (window as unknown as { ethereum: Parameters<typeof custom>[0] }).ethereum;
       const wc = createWalletClient({ account: walletAddr, chain: BASE_SEPOLIA_CHAIN, transport: custom(eth) });
@@ -384,7 +728,7 @@ export function useChainSeekGame(): ChainSeekGameController {
         args: [BigInt(round.roundId), BigInt(identity.commitment)],
         value: round.betAmountWei,
       });
-      pushLog(`joinRound tx sent: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
+      pushLog(`Direct joinRound tx sent: ${hash.slice(0, 12)}...`, `https://sepolia.basescan.org/tx/${hash}`);
       await publicClient.waitForTransactionReceipt({ hash });
       setJoinedRound(true);
       await refreshLiveRound();
@@ -393,7 +737,7 @@ export function useChainSeekGame(): ChainSeekGameController {
     } finally {
       setBusy(null);
     }
-  }, [gameAddress, identity.commitment, mode, publicClient, pushLog, refreshLiveRound, round.betAmountWei, round.roundId, walletAddr]);
+  }, [gameAddress, identity.commitment, joinVia, loadPoolCommitments, mode, patchPoolNote, poolAddress, poolNotes, publicClient, pushLog, refreshLiveRound, round.betAmountWei, round.roundId, sendVia, walletAddr]);
 
   const handleGenerateAndSubmitBet = useCallback(async () => {
     setError(null);
@@ -799,6 +1143,14 @@ export function useChainSeekGame(): ChainSeekGameController {
     round,
     setZkModeLocal: (zk: boolean) => setRound((r) => ({ ...r, zkMode: zk })),
     joinedRound,
+    joinVia,
+    setJoinVia,
+    poolAddress,
+    poolDepositCount,
+    poolNotes,
+    poolProving,
+    handleDepositToPool,
+    handleWithdrawFromPool,
     handleJoinRound,
     selectedChain,
     setSelectedChain,

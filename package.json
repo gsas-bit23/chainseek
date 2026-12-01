@@ -15,5 +15,8 @@
     "@semaphore-protocol/identity": "^4.13.0",
     "@semaphore-protocol/proof": "^4.13.0",
     "viem": "^2.23.0"
+  },
+  "devDependencies": {
+    "circomlib": "^2.0.5"
   }
 }

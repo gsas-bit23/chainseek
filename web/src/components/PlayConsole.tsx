@@ -28,6 +28,7 @@ const Tip: React.FC<{ text: string }> = ({ text }) => (
 
 export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
   const { round, latestBet } = game;
+  const unspentPoolNotes = game.poolNotes.filter((n) => !n.spentAt);
 
   return (
     <div className="console-grid">
@@ -92,13 +93,13 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
           </div>
         )}
 
-        {/* STEP 1: JOIN */}
+        {/* STEP 1: JOIN (SHIELDED SEEKER POOL DEFAULT IN LIVE MODE) */}
         <div className="panel">
           <div className="panel__head">
             <span className="panel__title">
               <span className="panel__step mono">01</span>
               <Lock size={20} strokeWidth={1.75} className="panel__icon" /> Join
-              <Tip text="Deposits the uniform 0.0005 ETH stake with your local Semaphore v4 commitment." />
+              <Tip text="Deposit once into the shielded Seeker Pool, then join any round anonymously via ZK proof + relayer." />
             </span>
             <button
               type="button"
@@ -110,9 +111,86 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
             </button>
           </div>
 
+          {game.mode === "live" && (
+            <div className="send-via" data-testid="seeker-pool">
+              <div className="panel__footer-row">
+                <span className="muted-note mono">
+                  Seeker Pool:{" "}
+                  <a
+                    href={`https://sepolia.basescan.org/address/${game.poolAddress}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-link-btn"
+                  >
+                    {game.poolAddress.slice(0, 6)}…{game.poolAddress.slice(-4)}{" "}
+                    <ExternalLink size={16} strokeWidth={1.75} />
+                  </a>{" "}
+                  · {game.poolDepositCount} deposits · {unspentPoolNotes.length} local unspent
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--ghost btn--sm"
+                  onClick={() => void game.handleDepositToPool()}
+                  disabled={!!game.busy || game.poolProving}
+                  data-testid="deposit-pool-btn"
+                >
+                  Deposit to Pool ({formatEther(round.betAmountWei)} ETH)
+                </button>
+              </div>
+
+              <div role="radiogroup" aria-label="How to join the round" data-testid="join-via">
+                <label className={`send-via__opt ${game.joinVia === "pool" ? "is-active" : ""}`}>
+                  <input
+                    type="radio"
+                    name="join-via"
+                    value="pool"
+                    checked={game.joinVia === "pool"}
+                    onChange={() => game.setJoinVia("pool")}
+                  />
+                  Join from Pool (anonymous via relayer)
+                </label>
+                <label className={`send-via__opt ${game.joinVia === "direct" ? "is-active" : ""}`}>
+                  <input
+                    type="radio"
+                    name="join-via"
+                    value="direct"
+                    checked={game.joinVia === "direct"}
+                    onChange={() => game.setJoinVia("direct")}
+                  />
+                  Direct wallet (fallback)
+                </label>
+              </div>
+
+              {unspentPoolNotes.length > 0 && (
+                <div className="receipt-list" data-testid="pool-notes-list">
+                  {unspentPoolNotes.slice(0, 3).map((note) => (
+                    <div className="receipt-item" key={note.id}>
+                      <div>
+                        <strong className="mono">Note {note.commitment.slice(0, 10)}…</strong>
+                        <div className="mono muted-note">0.0005 ETH · unspent</div>
+                      </div>
+                      <div className="receipt-item__actions">
+                        <button
+                          type="button"
+                          className="btn btn--ghost btn--sm"
+                          disabled={!!game.busy || game.poolProving}
+                          onClick={() => void game.handleWithdrawFromPool(note)}
+                          title="Withdraw this unused note gaslessly to the Payout address below"
+                          data-testid="withdraw-pool-btn"
+                        >
+                          Withdraw
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           <label className="field-label">
             Identity commitment
-            <Tip text="Stored locally in your browser; your trapdoor secret is never sent on-chain." />
+            <Tip text="Stored locally in your browser; independent of your Seeker Pool note secret." />
           </label>
           <div className="commitment-box mono">{game.identity.commitment}</div>
 
@@ -122,13 +200,17 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
               type="button"
               className="btn btn--primary"
               onClick={() => void game.handleJoinRound()}
-              disabled={round.state !== "Open" || !!game.busy}
+              disabled={round.state !== "Open" || !!game.busy || game.poolProving}
             >
-              {game.joinedRound
-                ? "Joined ✓"
-                : round.state !== "Open"
-                  ? `Round #${round.roundId} ${round.state}`
-                  : `Join (${formatEther(round.betAmountWei)} ETH)`}
+              {game.poolProving
+                ? "Proving Pool ZK..."
+                : game.joinedRound
+                  ? "Joined ✓"
+                  : round.state !== "Open"
+                    ? `Round #${round.roundId} ${round.state}`
+                    : game.mode === "live" && game.joinVia === "pool"
+                      ? "Join from Pool"
+                      : `Join (${formatEther(round.betAmountWei)} ETH)`}
             </button>
           </div>
         </div>
@@ -224,10 +306,10 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game }) => {
                 {game.sendVia === "relayer" ? (
                   <>
                     Free relayer <span className="mono">{RELAYER.address.slice(0, 6)}…{RELAYER.address.slice(-4)}</span> pays gas
-                    for bet, reveal &amp; claim, so they never touch your joining wallet. Your join deposit stays public.
+                    for pool join, bet, reveal, claim &amp; withdraw — none touch your deposit wallet. Only your Seeker Pool deposit tx is public.
                   </>
                 ) : (
-                  <>Your connected wallet sends and pays gas. Use a fresh wallet, not the one that joined.</>
+                  <>Your connected wallet sends and pays gas. Use a fresh wallet, not the one that deposited to the pool.</>
                 )}
               </p>
             </div>

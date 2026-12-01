@@ -1,15 +1,21 @@
 /**
  * ChainSeek free gasless relayer (Vercel serverless function → POST /api/relay).
  *
- * Relays ONLY three sender-agnostic ChainSeekGame calls on Base Sepolia (84532) to the live game:
- *   - submitSealedBet(roundId, SemaphoreProof)   (ZK membership proof; msg.sender is never checked)
- *   - revealWinningBet(roundId, chainIdx, salt, recipient)   ("from ANY fresh address")
- *   - claimPayout(roundId, recipient)            ("Callable by anyone (even a relayer)")
- * Everything else (joinRound, openRound, closeRound, finalizeRound, arbitrary calldata/targets) is rejected.
+ * Relays ONLY five sender-agnostic calls on Base Sepolia (84532):
+ *   To SeekerPool (POOL_ADDRESS):
+ *     - poolJoinRound(proof, root, nullifierHash, roundId, identityCommitment)  (Groth16 spend proof -> joins ChainSeekGame)
+ *     - poolWithdraw(proof, root, nullifierHash, recipient)                     (Groth16 spend proof -> withdraws unspent note)
+ *   To ChainSeekGame (GAME_ADDRESS):
+ *     - submitSealedBet(roundId, SemaphoreProof)                                (Semaphore v4 Groth16 membership proof)
+ *     - revealWinningBet(roundId, chainIdx, salt, recipient)                    ("from ANY fresh address")
+ *     - claimPayout(roundId, recipient)                                         ("Callable by anyone (even a relayer)")
  *
- * The client never sends calldata or a target: it sends a function name + JSON args, which are validated
- * and ABI-encoded here against a hard-coded ABI and address. Each call is simulated (eth_call) and gas-
- * estimated before signing; reverts are returned as errors and never broadcast. Gas limit and fee are capped.
+ * Everything else (direct joinRound, deposit, openRound, closeRound, finalizeRound, arbitrary calldata/targets)
+ * is rejected.
+ *
+ * The client never sends calldata or an arbitrary target: it sends a function name + JSON args, which are
+ * validated and ABI-encoded here against hard-coded ABIs and addresses. Each call is simulated (eth_call) and
+ * gas-estimated before signing; reverts are returned as errors and never broadcast. Gas limit and fee are capped.
  *
  * Secrets: RELAYER_PRIVATE_KEY is a server-only Vercel env var (never VITE_-prefixed, never in the bundle).
  */
@@ -39,13 +45,21 @@ declare const process: { env: Record<string, string | undefined> };
 const CHAIN_ID = 84532;
 /** Live ChainSeekGame (v2, 3-chain RSC). Overridable via the server-only GAME_ADDRESS env var. */
 const GAME_ADDRESS = getAddress(process.env.GAME_ADDRESS || "0xaad1425609b9c36c4886deeef90461ed056c02f8");
+/** Live SeekerPool (shielded deposit pool bound to GAME_ADDRESS). Overridable via server-only POOL_ADDRESS. */
+const POOL_ADDRESS = getAddress(process.env.POOL_ADDRESS || "0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28");
 
 const RELAY_ABI = parseAbi([
+  // ChainSeekGame calls
   "function submitSealedBet(uint256 roundId, (uint256 merkleTreeDepth, uint256 merkleTreeRoot, uint256 nullifier, uint256 message, uint256 scope, uint256[8] points) proof) external",
   "function revealWinningBet(uint256 roundId, uint8 chainIdx, bytes32 salt, address recipient) external",
   "function claimPayout(uint256 roundId, address recipient) external",
+  // SeekerPool calls
+  "function joinRound((uint256[2] pA, uint256[2][2] pB, uint256[2] pC) proof, uint256 root, uint256 nullifierHash, uint256 roundId, uint256 identityCommitment) external",
+  "function withdraw((uint256[2] pA, uint256[2][2] pB, uint256[2] pC) proof, uint256 root, uint256 nullifierHash, address recipient) external",
+  // ChainSeekGame errors
   "error InvalidRoundState(uint8 actual, uint8 expected)",
   "error BettingWindowClosed()",
+  "error WrongBetAmount(uint256 sent, uint256 expected)",
   "error WrongPrivacyMode(bool expectedZk)",
   "error InvalidProofScope(uint256 actualScope, uint256 expectedScope)",
   "error DuplicateSealedBet(uint256 sealedMessage)",
@@ -56,7 +70,17 @@ const RELAY_ABI = parseAbi([
   "error NothingToClaim()",
   "error PayoutTransferFailed()",
   "error ZeroAddress()",
-  // Semaphore v4 errors bubbled up from validateProof
+  // SeekerPool errors
+  "error WrongDenomination(uint256 sent, uint256 expected)",
+  "error InvalidCommitment()",
+  "error DuplicateCommitment(uint256 commitment)",
+  "error UnknownRoot(uint256 root)",
+  "error InvalidNullifier()",
+  "error NullifierAlreadySpent(uint256 nullifierHash)",
+  "error InvalidProof()",
+  "error TransferFailed()",
+  "error Reentrancy()",
+  // Semaphore v4 errors bubbled up from validateProof / addMember
   "error Semaphore__InvalidProof()",
   "error Semaphore__YouAreUsingTheSameNullifierTwice()",
   "error Semaphore__MerkleTreeRootIsExpired()",
@@ -65,22 +89,25 @@ const RELAY_ABI = parseAbi([
   "error Semaphore__GroupHasNoMembers()",
 ]);
 
-type RelayFn = "submitSealedBet" | "revealWinningBet" | "claimPayout";
+type RelayFn = "poolJoinRound" | "poolWithdraw" | "submitSealedBet" | "revealWinningBet" | "claimPayout";
 
-/** Hard per-function gas ceilings (observed: submitSealedBet ≈ 345k, reveal ≈ 80k, claim ≈ 60k). */
+/** Hard per-function gas ceilings. */
 const GAS_CAP: Record<RelayFn, bigint> = {
+  poolJoinRound: 700_000n,
+  poolWithdraw: 450_000n,
   submitSealedBet: 500_000n,
   revealWinningBet: 150_000n,
   claimPayout: 120_000n,
 };
+
 /** Never pay more than this per gas (Base Sepolia normally sits far below 0.01 gwei). */
 const MAX_FEE_PER_GAS = parseGwei(process.env.RELAY_MAX_FEE_GWEI || "0.5");
 const MAX_PRIORITY_FEE_PER_GAS = parseGwei("0.01");
 
 /** Rate limits (best-effort, per warm function instance). */
-const PER_IP_PER_MINUTE = 6;
-const PER_IP_PER_HOUR = 40;
-const GLOBAL_PER_MINUTE = 30;
+const PER_IP_PER_MINUTE = 12;
+const PER_IP_PER_HOUR = 60;
+const GLOBAL_PER_MINUTE = 40;
 
 const ALLOWED_ORIGINS = new Set([
   "https://chainseek.vercel.app",
@@ -91,7 +118,10 @@ const ALLOWED_ORIGINS = new Set([
 ]);
 
 const UINT256_MAX = (1n << 256n) - 1n;
-const SNARK_FIELD = 21888242871839275222246405745257275088548364400416034614389314810014340212224n + 1n;
+const SNARK_SCALAR_FIELD =
+  21888242871839275222246405745257275088548364400416034343698204186575808495617n;
+const BN254_BASE_FIELD =
+  21888242871839275222246405745257275088696311157297823662689037894645226208583n;
 
 class RelayError extends Error {
   constructor(public status: number, message: string, public code = "bad_request") {
@@ -148,7 +178,6 @@ function uint(value: unknown, name: string, max: bigint = UINT256_MAX): bigint {
 }
 
 function recipientAddress(value: unknown): `0x${string}` {
-  // isAddress enforces EIP-55 checksum for mixed-case input; all-lower/all-upper hex is accepted.
   if (typeof value !== "string" || !isAddress(value)) {
     throw new RelayError(400, "recipient must be a valid (checksummed or lower-case) EVM address.");
   }
@@ -169,30 +198,92 @@ function obj(value: unknown, name: string): Record<string, unknown> {
   return value as Record<string, unknown>;
 }
 
-type Built = { fn: RelayFn; data: Hex; roundId: bigint };
+function parseSpendProof(raw: unknown): {
+  pA: [bigint, bigint];
+  pB: [[bigint, bigint], [bigint, bigint]];
+  pC: [bigint, bigint];
+} {
+  const p = obj(raw, "proof");
+  if (!Array.isArray(p.pA) || p.pA.length !== 2) throw new RelayError(400, "proof.pA must have 2 coordinates.");
+  if (!Array.isArray(p.pB) || p.pB.length !== 2 || !Array.isArray(p.pB[0]) || p.pB[0].length !== 2 || !Array.isArray(p.pB[1]) || p.pB[1].length !== 2) {
+    throw new RelayError(400, "proof.pB must be a 2x2 coordinate matrix.");
+  }
+  if (!Array.isArray(p.pC) || p.pC.length !== 2) throw new RelayError(400, "proof.pC must have 2 coordinates.");
+
+  const maxCoord = BN254_BASE_FIELD - 1n;
+  return {
+    pA: [uint(p.pA[0], "proof.pA[0]", maxCoord), uint(p.pA[1], "proof.pA[1]", maxCoord)],
+    pB: [
+      [uint(p.pB[0][0], "proof.pB[0][0]", maxCoord), uint(p.pB[0][1], "proof.pB[0][1]", maxCoord)],
+      [uint(p.pB[1][0], "proof.pB[1][0]", maxCoord), uint(p.pB[1][1], "proof.pB[1][1]", maxCoord)],
+    ],
+    pC: [uint(p.pC[0], "proof.pC[0]", maxCoord), uint(p.pC[1], "proof.pC[1]", maxCoord)],
+  };
+}
+
+type Built = { fn: RelayFn; to: `0x${string}`; data: Hex };
+
+function assertTarget(rawTo: unknown, expected: `0x${string}`, label: string) {
+  if (rawTo === undefined) return;
+  if (typeof rawTo !== "string" || !isAddress(rawTo) || getAddress(rawTo) !== expected) {
+    throw new RelayError(400, `Only the live ${label} contract can be relayed to.`);
+  }
+}
 
 function buildCall(body: unknown): Built {
   const b = obj(body, "body");
   const fn = b.fn;
   const args = obj(b.args, "args");
-  if (b.chainId !== undefined && Number(b.chainId) !== CHAIN_ID) throw new RelayError(400, "Only Base Sepolia (84532) is supported.");
-  if (b.to !== undefined && (typeof b.to !== "string" || !isAddress(b.to) || getAddress(b.to) !== GAME_ADDRESS)) {
-    throw new RelayError(400, "Only the live ChainSeekGame contract can be relayed to.");
+  if (b.chainId !== undefined && Number(b.chainId) !== CHAIN_ID) {
+    throw new RelayError(400, "Only Base Sepolia (84532) is supported.");
   }
 
   switch (fn) {
+    case "poolJoinRound": {
+      assertTarget(b.to, POOL_ADDRESS, "SeekerPool");
+      const proof = parseSpendProof(args.proof);
+      const root = uint(args.root, "root", SNARK_SCALAR_FIELD - 1n);
+      const nullifierHash = uint(args.nullifierHash, "nullifierHash", SNARK_SCALAR_FIELD - 1n);
+      if (nullifierHash === 0n) throw new RelayError(400, "nullifierHash must be non-zero.");
+      const roundId = uint(args.roundId, "roundId", 2n ** 64n);
+      const identityCommitment = uint(args.identityCommitment, "identityCommitment");
+      if (identityCommitment === 0n) throw new RelayError(400, "identityCommitment must be non-zero.");
+      const data = encodeFunctionData({
+        abi: RELAY_ABI,
+        functionName: "joinRound",
+        args: [proof, root, nullifierHash, roundId, identityCommitment],
+      });
+      return { fn, to: POOL_ADDRESS, data };
+    }
+    case "poolWithdraw": {
+      assertTarget(b.to, POOL_ADDRESS, "SeekerPool");
+      const proof = parseSpendProof(args.proof);
+      const root = uint(args.root, "root", SNARK_SCALAR_FIELD - 1n);
+      const nullifierHash = uint(args.nullifierHash, "nullifierHash", SNARK_SCALAR_FIELD - 1n);
+      if (nullifierHash === 0n) throw new RelayError(400, "nullifierHash must be non-zero.");
+      const recipient = recipientAddress(args.recipient);
+      const data = encodeFunctionData({
+        abi: RELAY_ABI,
+        functionName: "withdraw",
+        args: [proof, root, nullifierHash, recipient],
+      });
+      return { fn, to: POOL_ADDRESS, data };
+    }
     case "submitSealedBet": {
+      assertTarget(b.to, GAME_ADDRESS, "ChainSeekGame");
       const roundId = uint(args.roundId, "roundId", 2n ** 64n);
       const p = obj(args.proof, "proof");
       const depth = uint(p.merkleTreeDepth, "proof.merkleTreeDepth", 32n);
       if (depth < 1n) throw new RelayError(400, "proof.merkleTreeDepth must be between 1 and 32.");
-      const merkleTreeRoot = uint(p.merkleTreeRoot, "proof.merkleTreeRoot", SNARK_FIELD - 1n);
-      const nullifier = uint(p.nullifier, "proof.nullifier", SNARK_FIELD - 1n);
+      const merkleTreeRoot = uint(p.merkleTreeRoot, "proof.merkleTreeRoot", SNARK_SCALAR_FIELD - 1n);
+      const nullifier = uint(p.nullifier, "proof.nullifier", SNARK_SCALAR_FIELD - 1n);
       const message = uint(p.message, "proof.message");
       const scope = uint(p.scope, "proof.scope");
       if (scope !== roundId) throw new RelayError(400, "proof.scope must equal roundId.");
-      if (!Array.isArray(p.points) || p.points.length !== 8) throw new RelayError(400, "proof.points must be an array of 8 field elements.");
-      const points = p.points.map((x, i) => uint(x, `proof.points[${i}]`, SNARK_FIELD - 1n)) as [
+      if (!Array.isArray(p.points) || p.points.length !== 8) {
+        throw new RelayError(400, "proof.points must be an array of 8 field elements.");
+      }
+      const points = p.points.map((x, i) => uint(x, `proof.points[${i}]`, BN254_BASE_FIELD - 1n)) as [
         bigint, bigint, bigint, bigint, bigint, bigint, bigint, bigint,
       ];
       const data = encodeFunctionData({
@@ -200,26 +291,36 @@ function buildCall(body: unknown): Built {
         functionName: "submitSealedBet",
         args: [roundId, { merkleTreeDepth: depth, merkleTreeRoot, nullifier, message, scope, points }],
       });
-      return { fn, data, roundId };
+      return { fn, to: GAME_ADDRESS, data };
     }
     case "revealWinningBet": {
+      assertTarget(b.to, GAME_ADDRESS, "ChainSeekGame");
       const roundId = uint(args.roundId, "roundId", 2n ** 64n);
       const chainIdx = Number(uint(args.chainIdx, "chainIdx", 255n));
       const salt = bytes32(args.salt, "salt");
       const recipient = recipientAddress(args.recipient);
-      const data = encodeFunctionData({ abi: RELAY_ABI, functionName: "revealWinningBet", args: [roundId, chainIdx, salt, recipient] });
-      return { fn, data, roundId };
+      const data = encodeFunctionData({
+        abi: RELAY_ABI,
+        functionName: "revealWinningBet",
+        args: [roundId, chainIdx, salt, recipient],
+      });
+      return { fn, to: GAME_ADDRESS, data };
     }
     case "claimPayout": {
+      assertTarget(b.to, GAME_ADDRESS, "ChainSeekGame");
       const roundId = uint(args.roundId, "roundId", 2n ** 64n);
       const recipient = recipientAddress(args.recipient);
-      const data = encodeFunctionData({ abi: RELAY_ABI, functionName: "claimPayout", args: [roundId, recipient] });
-      return { fn, data, roundId };
+      const data = encodeFunctionData({
+        abi: RELAY_ABI,
+        functionName: "claimPayout",
+        args: [roundId, recipient],
+      });
+      return { fn, to: GAME_ADDRESS, data };
     }
     default:
       throw new RelayError(
         400,
-        "Function not relayable. Only submitSealedBet, revealWinningBet and claimPayout are accepted (joinRound must come from your own wallet).",
+        "Function not relayable. Only poolJoinRound, poolWithdraw, submitSealedBet, revealWinningBet and claimPayout are accepted.",
         "fn_not_allowed"
       );
   }
@@ -233,7 +334,6 @@ function revertReason(err: unknown): string {
       if (name) return `${name}${reverted.data?.args?.length ? `(${reverted.data.args.map(String).join(", ")})` : ""}`;
       if (reverted.reason) return reverted.reason;
     }
-    // Raw eth_call / estimateGas reverts carry undecoded data: decode against the game's custom errors.
     const raw = err.walk((e) => typeof (e as { data?: unknown }).data === "string") as { data?: string } | null;
     const data = raw?.data;
     if (typeof data === "string" && isHex(data) && data.length >= 10) {
@@ -303,6 +403,7 @@ export async function GET(req: Request) {
       relayer: account.address,
       chainId: CHAIN_ID,
       game: GAME_ADDRESS,
+      pool: POOL_ADDRESS,
       functions: Object.keys(GAS_CAP),
       gasCaps: Object.fromEntries(Object.entries(GAS_CAP).map(([k, v]) => [k, v.toString()])),
       maxFeePerGasGwei: formatGwei(MAX_FEE_PER_GAS),
@@ -340,7 +441,7 @@ export async function POST(req: Request) {
 
     // 1) Simulate (eth_call) from the relayer address. Reverts are reported and never broadcast.
     try {
-      await pub.call({ account: account.address, to: GAME_ADDRESS, data: call.data });
+      await pub.call({ account: account.address, to: call.to, data: call.data });
     } catch (err) {
       throw new RelayError(422, `Simulation reverted: ${revertReason(err)}`, "simulation_reverted");
     }
@@ -348,7 +449,7 @@ export async function POST(req: Request) {
     // 2) Gas estimate must fit under the per-function cap.
     let gasEstimate: bigint;
     try {
-      gasEstimate = await pub.estimateGas({ account: account.address, to: GAME_ADDRESS, data: call.data });
+      gasEstimate = await pub.estimateGas({ account: account.address, to: call.to, data: call.data });
     } catch (err) {
       throw new RelayError(422, `Gas estimation failed: ${revertReason(err)}`, "simulation_reverted");
     }
@@ -370,7 +471,7 @@ export async function POST(req: Request) {
     // 4) Sign & broadcast from the dedicated relayer wallet.
     const wallet = createWalletClient({ account, chain: baseSepolia, transport });
     const hash = await wallet.sendTransaction({
-      to: GAME_ADDRESS,
+      to: call.to,
       data: call.data,
       gas,
       maxFeePerGas: MAX_FEE_PER_GAS,
@@ -394,7 +495,7 @@ export async function POST(req: Request) {
       fn: call.fn,
       hash,
       from: account.address,
-      to: GAME_ADDRESS,
+      to: call.to,
       chainId: CHAIN_ID,
       status,
       blockNumber,

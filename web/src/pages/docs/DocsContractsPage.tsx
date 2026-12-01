@@ -46,6 +46,24 @@ const DEPLOYED_ROWS: ContractRow[] = [
     txUrl: "https://sepolia.basescan.org/tx/0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a",
   },
   {
+    role: "Shielded Join Pool",
+    network: "Base Sepolia (84532)",
+    contract: "SeekerPool",
+    address: DEPLOYED.poolAddress,
+    addressUrl: `https://sepolia.basescan.org/address/${DEPLOYED.poolAddress}`,
+    txLabel: "Deploy",
+    txUrl: "https://sepolia.basescan.org/tx/0xa6910603ce0eecd6126bec25fb2622a6daeceb3d8eb16f1e571a366c41e80ec2",
+  },
+  {
+    role: "Pool Groth16 Verifier",
+    network: "Base Sepolia (84532)",
+    contract: "SeekerPoolVerifier",
+    address: DEPLOYED.poolVerifierAddress,
+    addressUrl: `https://sepolia.basescan.org/address/${DEPLOYED.poolVerifierAddress}`,
+    txLabel: "Deploy",
+    txUrl: "https://sepolia.basescan.org/tx/0x78c6c1cd05217689b42e06f8919cc238630332bb9975feffc58d821792298b70",
+  },
+  {
     role: "Destination [0]",
     network: "Base Sepolia (84532)",
     contract: "TreasureVault [0]",
@@ -165,8 +183,12 @@ export const DocsContractsPage: React.FC = () => {
       <h1 className="docs-title">Contracts &amp; Proof of Loop</h1>
       <p className="docs-lead">
         Live v2 testnet contracts: a 3-destination RSC (Base Sepolia, Ethereum Sepolia, Unichain Sepolia) with
-        per-chain callback gas, a new game with <code>defaultNumChains = 3</code>, and new vaults bound to the new RSC.
-        Below them is the full trace of the latest live round on this game, Round #{PROOF_OF_LOOP.roundId}.
+        per-chain callback gas, <code>ChainSeekGame</code> (<code>defaultNumChains = 3</code>), three vaults bound to
+        the RSC, and the immutable shielded <code>SeekerPool</code> + <code>SeekerPoolVerifier</code> so round joins are
+        relayer-submitted and unlinkable. Because <code>ChainSeekGame.joinRound</code> is <code>external payable</code>,
+        uses an immutable <code>0.0005 ETH</code> denomination, and never checks or logs <code>msg.sender</code>,{" "}
+        <code>SeekerPool</code> forwards ETH directly into the live v2 game without redeploying the RSC or vaults.
+        Below is the full trace of the latest pool-joined round, Round #{PROOF_OF_LOOP.roundId}.
       </p>
 
       <h2>Live Testnet Contracts</h2>

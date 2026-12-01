@@ -4,8 +4,8 @@
 
 Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set It and Forget It** (Track ID `4789`).
 
-- **Live Web UI:** https://chainseek.vercel.app *(real in-browser Semaphore v4 Groth16 WASM prover + live Base Sepolia mode)*
-- **ZK Privacy Level Achieved:** **Phase 1 — Full ZK (Semaphore v4 Groth16)** verified live on Base Sepolia + built-in Phase 2 commit-reveal config toggle (`openRoundWithMode(..., zkMode = false)`)
+- **Live Web UI:** https://chainseek.vercel.app *(real in-browser SeekerPool + Semaphore v4 Groth16 WASM provers + live Base Sepolia mode)*
+- **ZK Privacy Level Achieved:** **Phase 1+ — Shielded Seeker Pool Groth16 Joins + Semaphore v4 Groth16 Sealed Bets** verified live on Base Sepolia + built-in Phase 2 commit-reveal config toggle (`openRoundWithMode(..., zkMode = false)`)
 
 > **TESTNET ONLY DISCLAIMER:** ChainSeek is an experimental hackathon prototype designed strictly for **free testnets** (Base Sepolia, Ethereum Sepolia, Unichain Sepolia, Reactive Lasna). A mainnet *plan* lives at [`/docs/mainnet`](https://chainseek.vercel.app/docs/mainnet); nothing is deployed on mainnet. Never deploy with or send real mainnet funds.
 
@@ -20,7 +20,7 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
   - `[1]` **Ethereum Sepolia (`11155111`)** — `TreasureVault [1]`
   - `[2]` **Unichain Sepolia (`1301`)** — `TreasureVault [2]`
   - The RSC picks `seed % 3`, so every round lands on a chain a player can bet on.
-- **Gasless relayer:** `POST /api/relay` (Vercel serverless, server-side key) sends `submitSealedBet`, `revealWinningBet`, and `claimPayout` from relayer [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55), so those hops never come from the joining wallet.
+- **Gasless relayer:** `POST /api/relay` (Vercel serverless, server-side key) sends `poolJoinRound`, `poolWithdraw` (on `SeekerPool`), `submitSealedBet`, `revealWinningBet`, and `claimPayout` (on `ChainSeekGame`) from relayer [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55), so no round transaction ever comes from a player's deposit wallet.
 
 ---
 
@@ -97,6 +97,8 @@ Deployed `2026-12-01T00:32:05Z` from testnet deployer [`0x1B3A608e0C2b5D6EaE7edd
 | --- | --- | --- | --- | --- |
 | **RSC Host** | Reactive Lasna (`5318007`) | `ChainSeekReactive` | [`0xf9158925ceea7480f353c67811ba8a0cb4bfb867`](https://lasna.reactscan.net/address/0xf9158925ceea7480f353c67811ba8a0cb4bfb867) | [Deploy](https://lasna.reactscan.net/tx/0x8940109db3dbfeac6fc04c1320e6ff5249a3693265c91eb77334d260dde8cc58) · [Reserve 0.6 lREACT](https://lasna.reactscan.net/tx/0x29d17ae169dfce8a7655e2a31ec87c5aa16a5e764f7b8217727c55f908f18d75) · [Subscribe (3 dest)](https://lasna.reactscan.net/tx/0xf5027eacdb0cb4c9d8028134b717b0ca9fdd6cc33c1b16f259398d66b5087e13) |
 | **Origin Game** | Base Sepolia (`84532`) | `ChainSeekGame` (`defaultNumChains = 3`) | [`0xaad1425609b9c36c4886deeef90461ed056c02f8`](https://sepolia.basescan.org/address/0xaad1425609b9c36c4886deeef90461ed056c02f8) | [Deploy](https://sepolia.basescan.org/tx/0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a) · [depositTo 0.005 ETH](https://sepolia.basescan.org/tx/0x78077dc0f1d2373882bf68b0f3a11a0aa55af3d6259a73b2808d42db9e6e696b) |
+| **Shielded Join Pool** | Base Sepolia (`84532`) | `SeekerPool` (depth-20 Poseidon, immutable) | [`0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28`](https://sepolia.basescan.org/address/0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28) | [Deploy](https://sepolia.basescan.org/tx/0xa6910603ce0eecd6126bec25fb2622a6daeceb3d8eb16f1e571a366c41e80ec2) |
+| **Pool Groth16 Verifier** | Base Sepolia (`84532`) | `SeekerPoolVerifier` (`SeekerPoolSpend(20)`) | [`0x93a1781BC67A5DB9e9b20058b902B57b2c414A88`](https://sepolia.basescan.org/address/0x93a1781BC67A5DB9e9b20058b902B57b2c414A88) | [Deploy](https://sepolia.basescan.org/tx/0x78c6c1cd05217689b42e06f8919cc238630332bb9975feffc58d821792298b70) |
 | **Destination `[0]`** | Base Sepolia (`84532`) | `TreasureVault [0]` | [`0x5ba5481a104ac0d5a482294f02ff066e273b39e7`](https://sepolia.basescan.org/address/0x5ba5481a104ac0d5a482294f02ff066e273b39e7) | [Deploy](https://sepolia.basescan.org/tx/0xed81a1c4295437665ceff40f6765771e63cb171057062651a753ca63508c442b) · [depositTo 0.004 ETH](https://sepolia.basescan.org/tx/0x2dd30111e6cf9be807a144af93d9f94a48402388bbab25f886b9b05d679c5cd6) |
 | **Destination `[1]`** | Ethereum Sepolia (`11155111`) | `TreasureVault [1]` | [`0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b`](https://sepolia.etherscan.io/address/0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b) | [Deploy](https://sepolia.etherscan.io/tx/0x5b9466de29513eca88652906c674bc4fca067b401c2b1606c421a28d6bfa2f3f) · [depositTo 0.002 ETH](https://sepolia.etherscan.io/tx/0x4ff510d459c34ac73e1e4c5703a647000e4f6afd7f0fa1f94b990709373ba2d7) · [setTreasureGasLimit 850k](https://lasna.reactscan.net/tx/0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b) |
 | **Destination `[2]`** | Unichain Sepolia (`1301`) | `TreasureVault [2]`\* | [`0x1d953612419e91f171b84ec3e211733b70b8278b`](https://sepolia.uniscan.xyz/address/0x1d953612419e91f171b84ec3e211733b70b8278b) | [Deploy](https://sepolia.uniscan.xyz/tx/0x2c80d832eb6383dad5795c72275eb0b788a1b70e1639afe887456c4257a9f74f) · [depositTo 0.003 ETH](https://sepolia.uniscan.xyz/tx/0xab9548a954c1d12fb9e4e381b7bb1295fb8b7f0d94247a6d9874b0c7c22dc322) |
@@ -136,38 +138,40 @@ Unichain Sepolia funding (Relay testnets does not support chain `1301`, so it we
 
 ---
 
-## Latest Clean Live Loops (v2 Game `0xaad14256…02f8`, Gasless Relayer)
+## Latest Clean Live Loops (v2 Game `0xaad14256…02f8` + Shielded `SeekerPool` `0x3CdF…2e28`)
 
-Three consecutive full relayed rounds ran on the v2 3-chain game through the **production** relayer `https://chainseek.vercel.app/api/relay` (`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`). **Every Reactive callback (`landTreasure` and `settleRound`) succeeded with zero OOG and zero `CallbackFailure`** (full traces in [`deployments/testnet-loop.json`](./deployments/testnet-loop.json)):
+Four clean relayed rounds ran on the v2 3-chain game through the **production** relayer `https://chainseek.vercel.app/api/relay` (`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`), culminating in **Round #5 (`v2-5`)** where **joins themselves are anonymous via `SeekerPool` Groth16 proofs** (0/14 round txs came from any player deposit wallet). **Every Reactive callback (`landTreasure` and `settleRound`) succeeded with zero OOG and zero `CallbackFailure`** (full traces in [`deployments/testnet-loop.json`](./deployments/testnet-loop.json)):
 
-- **v2 Round #1 (`v2-1`):** landed on `[0] Base Sepolia (84532)` · `~2s` loop latency · `landTreasure` succeeded ([`0x75cbe989…fa201739`](https://sepolia.basescan.org/tx/0x75cbe98929f1e4f5a441da18736570c1f93a49576731e34bd97df736fa201739), `129,587` gas, `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer.
-- **v2 Round #2 (`v2-2`):** landed on `[1] Ethereum Sepolia (11155111)` · `~1s` loop latency · `landTreasure` succeeded ([`0xbf889ad9…93abddb3e`](https://sepolia.etherscan.io/tx/0xbf889ad98026a12bac9ee33f45de30089701f6d6c8bc31f34bf841093abddb3e), `390,607` gas, `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer.
-- **v2 Round #3 (`v2-3`, featured on `/proof`):** landed on `[1] Ethereum Sepolia (11155111)` · `~1s` loop latency · `landTreasure` succeeded ([`0xa067d118…77de4fe2`](https://sepolia.etherscan.io/tx/0xa067d11883b9c34e9ec94a8b523d0b83509b44d11a9eba95491eb26677de4fe2), `390,607` gas, `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer.
-- *Unichain Sepolia (`1301`)* did not roll during these 3 rounds (`seed % 3` rolled `0, 1, 1`); its v2 vault (`0x1d953612419e91f171b84ec3e211733b70b8278b` on chain `1301`) is registered at index `[2]`, funded (`0.003 + 0.0005 ETH`), and estimates `91,132` gas against its `500,000` limit.
+- **v2 Round #5 (`v2-5`, featured on `/proof` — Shielded SeekerPool joins):** 3 player wallets deposited `0.0005 ETH` notes into `SeekerPool`; all 3 joins, 3 bets, 1 reveal, and 1 claim came from the production relayer (`8` relayed txs, `0` player deposit wallets on any round tx) · landed on `[1] Ethereum Sepolia (11155111)` · `~2s` loop latency · `landTreasure` succeeded ([`0x984c3251…07788fd0`](https://sepolia.etherscan.io/tx/0x984c3251f106768798ad154b838704c6a400725c44042d28f46781d507788fd0), `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer to fresh wallet `0x6D1d…0072`.
+- **v2 Rounds #1–#3 (`v2-1`..`v2-3`, pre-pool):** landed on Base Sepolia (`v2-1`), Ethereum Sepolia (`v2-2`, `v2-3`) · `~1–2s` loop latency · all preserved in `deployments/testnet-loop.json`.
+- *Unichain Sepolia (`1301`)* did not roll during these rounds (`seed % 3`); its v2 vault (`0x1d953612419e91f171b84ec3e211733b70b8278b` on chain `1301`) is registered at index `[2]`, funded (`0.003 + 0.0005 ETH`), and estimates `91,132` gas against its `500,000` limit.
 
-### Featured Clean Round: v2 Round #3 (`2026-12-01T00:48:36Z`)
+### Featured Clean Round: Shielded Pool-Joined v2 Round #5 (`2026-12-01T01:44:47Z`)
 
-- **Game / RSC:** `0xaad1425609b9c36c4886deeef90461ed056c02f8` (Base Sepolia `84532`) / `0xf9158925ceea7480f353c67811ba8a0cb4bfb867` (Reactive Lasna `5318007`)
-- **Winning chain:** `[1] Ethereum Sepolia (11155111)` · `numChains = 3` · settle latency `~1s`
-- **One-time stealth treasure address:** [`0xb9F4a4c16cdc35E84Ac49D7F268FB1385bcC8a7f`](https://sepolia.etherscan.io/address/0xb9F4a4c16cdc35E84Ac49D7F268FB1385bcC8a7f) (`0.00001 ETH` beacon landed)
-- **Winner payout:** `+0.0015 ETH` to fresh recipient [`0x7e3048fD97F5c293ab89C37E5eC56a302db835AF`](https://sepolia.basescan.org/address/0x7e3048fD97F5c293ab89C37E5eC56a302db835AF)
+- **Game / Pool / RSC:** `0xaad1425609b9c36c4886deeef90461ed056c02f8` / `0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28` (Base Sepolia `84532`) / `0xf9158925ceea7480f353c67811ba8a0cb4bfb867` (Reactive Lasna `5318007`)
+- **Winning chain:** `[1] Ethereum Sepolia (11155111)` · `numChains = 3` · settle latency `~2s`
+- **One-time stealth treasure address:** [`0x53F77B6CE6ccf213DF4FaE6C05Ac667F4979b9D2`](https://sepolia.etherscan.io/address/0x53F77B6CE6ccf213DF4FaE6C05Ac667F4979b9D2) (`0.00001 ETH` beacon landed)
+- **Winner payout:** `+0.0015 ETH` to fresh recipient [`0x6D1d2C49923a17ff5d1ee56180590ce79a5c0072`](https://sepolia.basescan.org/address/0x6D1d2C49923a17ff5d1ee56180590ce79a5c0072)
 
 | Step | Action | Network | Tx | `from` | Sender |
 | --- | --- | --- | --- | --- | --- |
-| 01 | `openRound` | Base Sepolia (`84532`) | [`0x7fdf9eac…3aebd6f98`](https://sepolia.basescan.org/tx/0x7fdf9eaca51609181bfc62a576b3ab9572d39c4098ab4d30f7723473aebd6f98) | `0x1b3a…d78d` | owner |
-| 02a | `joinRound` (pick `[0]` Base) | Base Sepolia (`84532`) | [`0x4ba99d18…fccf2741`](https://sepolia.basescan.org/tx/0x4ba99d180c2421de1b3ea66309f11b1c3997e3ed9c21f7e9ecf7fd94fccf2741) | `0x4a8a…cc66` | player wallet |
-| 02b | `joinRound` (pick `[1]` Eth) | Base Sepolia (`84532`) | [`0x84941054…e8af4feb`](https://sepolia.basescan.org/tx/0x8494105431626394e7e780d2b13345929954a0417a5df295d657fd1be8af4feb) | `0x503a…1cd4` | player wallet |
-| 02c | `joinRound` (pick `[2]` Uni) | Base Sepolia (`84532`) | [`0x81458dc8…8845c69a2`](https://sepolia.basescan.org/tx/0x81458dc8a294ec4a8af8793b956f4abdef905f45c2fc53a82c059578845c69a2) | `0xe2c2…fa5e` | player wallet |
-| 03a | `submitSealedBet` (`344,874` gas) | Base Sepolia (`84532`) | [`0xd940e945…cd8feece`](https://sepolia.basescan.org/tx/0xd940e945e5a96bcbf45f6a9b77d478df35688327c1836ba2499eefcbcd8feece) | `0x7b45…8e55` | **relayer** |
-| 03b | `submitSealedBet` (`327,762` gas) | Base Sepolia (`84532`) | [`0xfe71fcb8…fc521ca3`](https://sepolia.basescan.org/tx/0xfe71fcb810a5f5e3639e093ae520fd766544387bb580dd7271d99100fc521ca3) | `0x7b45…8e55` | **relayer** |
-| 03c | `submitSealedBet` (`327,750` gas) | Base Sepolia (`84532`) | [`0x7f02410d…de3d902`](https://sepolia.basescan.org/tx/0x7f02410d9422fc9a4dcaa4f09e48aa97bda2407cee2355b2e48ac947ade3d902) | `0x7b45…8e55` | **relayer** |
-| 04 | `closeRound` (`RoundClosed`) | Base Sepolia (`84532`) | [`0x86116214…2f5c461f`](https://sepolia.basescan.org/tx/0x86116214f2430fdcb262c233347475d315f6f8b0f449406af92dcd912f5c461f) | `0x1b3a…d78d` | owner |
-| 05 | `ChainSeekReactive.react()` | Reactive Lasna (`5318007`) | [`0x37a82362…66b52293`](https://lasna.reactscan.net/tx/0x37a82362b0d2bf1aaee4f823c16eb2d046d7efc90f2755c625a13ff966b52293) | — | Reactive |
-| 06a | `TreasureVault.landTreasure()` | Ethereum Sepolia (`11155111`) | [`0xa067d118…77de4fe2`](https://sepolia.etherscan.io/tx/0xa067d11883b9c34e9ec94a8b523d0b83509b44d11a9eba95491eb26677de4fe2) | — | Reactive (`status 0x1`, `0.00001 ETH` beacon) |
-| 06b | `ChainSeekGame.settleRound()` | Base Sepolia (`84532`) | [`0x4ac6049d…5de4e930`](https://sepolia.basescan.org/tx/0x4ac6049d1a4eaa187c4b5a31c955fccc5512dcf4764a63f5d789a2885de4e930) | — | Reactive (`status 0x1`) |
-| 07 | `revealWinningBet` | Base Sepolia (`84532`) | [`0x2a493928…d3bd7a274`](https://sepolia.basescan.org/tx/0x2a49392875d9a7fec534ecdd284cfc326c3cfac95f6c35d2280c2c7d3bd7a274) | `0x7b45…8e55` | **relayer** |
-| 08 | `finalizeRound` | Base Sepolia (`84532`) | [`0xbf244596…5a0c7c45`](https://sepolia.basescan.org/tx/0xbf244596126f1da929e5bd65365a29f6b3b6fcf5b2520c78f5e68f865a0c7c45) | `0x1b3a…d78d` | owner |
-| 09 | `claimPayout` | Base Sepolia (`84532`) | [`0x5fddd0f8…931dfb6b`](https://sepolia.basescan.org/tx/0x5fddd0f8deeafc5c68ceb9fd4a75aba6318e7e1fd161846f184e342d931dfb6b) | `0x7b45…8e55` | **relayer** |
+| 00a | `SeekerPool.deposit` (`0.0005 ETH`) | Base Sepolia (`84532`) | [`0xe2e8f9fc…ccca2d61`](https://sepolia.basescan.org/tx/0xe2e8f9fcd3c6c173822b1efa0d35952e684bb27c10a48fe0e20cf663ccca2d61) | `0xbb9d…a98f` | player wallet (only public link) |
+| 00b | `SeekerPool.deposit` (`0.0005 ETH`) | Base Sepolia (`84532`) | [`0x65bf0c49…3ab0ffd7`](https://sepolia.basescan.org/tx/0x65bf0c495eebf50da4a1dbd2badc5e2437687ed89c344704f4c9d57d3ab0ffd7) | `0xc723…8e51` | player wallet (only public link) |
+| 00c | `SeekerPool.deposit` (`0.0005 ETH`) | Base Sepolia (`84532`) | [`0x094e907f…0df422b2`](https://sepolia.basescan.org/tx/0x094e907f5b99f371b058ef35bff2888ed23eb294e4fe9e6de688ee000df422b2) | `0xf2b4…f121` | player wallet (only public link) |
+| 01 | `openRound` | Base Sepolia (`84532`) | [`0xb5bfd04e…05bf7533`](https://sepolia.basescan.org/tx/0xb5bfd04e78b6630d930443fa2783f15861584ffb67f589656bc915db05bf7533) | `0x1b3a…d78d` | owner |
+| 02a | `SeekerPool.joinRound` (`453,296` gas) | Base Sepolia (`84532`) | [`0x583a9fd2…acd693e8`](https://sepolia.basescan.org/tx/0x583a9fd247577c7bbaaef05c3fff0c69a9356f8265cc981e744010e5acd693e8) | `0x7b45…8e55` | **relayer** |
+| 02b | `SeekerPool.joinRound` (`441,166` gas) | Base Sepolia (`84532`) | [`0xf9d4a2ea…8d0da297`](https://sepolia.basescan.org/tx/0xf9d4a2eaf09fe6adc04ee98f158868393e4de180b884493b06601b1c8d0da297) | `0x7b45…8e55` | **relayer** |
+| 02c | `SeekerPool.joinRound` (`429,329` gas) | Base Sepolia (`84532`) | [`0xad926179…ceccdfbd5`](https://sepolia.basescan.org/tx/0xad926179d01203486788144a72b9c1b6321ba604e9c0a31b2336896ceccdfbd5) | `0x7b45…8e55` | **relayer** |
+| 03a | `submitSealedBet` (`344,886` gas) | Base Sepolia (`84532`) | [`0x9299a781…c2bf728e`](https://sepolia.basescan.org/tx/0x9299a781400f60138c4826b939ebcfb80223ce5225aad84eb57eac1ec2bf728e) | `0x7b45…8e55` | **relayer** |
+| 03b | `submitSealedBet` (`327,774` gas) | Base Sepolia (`84532`) | [`0x408b74a8…0d73bb4b`](https://sepolia.basescan.org/tx/0x408b74a8ae6d5f4f1be70d926e009d6283534977068ec0f5f06dde400d73bb4b) | `0x7b45…8e55` | **relayer** |
+| 03c | `submitSealedBet` (`327,774` gas) | Base Sepolia (`84532`) | [`0x78fde2fc…3cf07ebc`](https://sepolia.basescan.org/tx/0x78fde2fc497523ad2da772a8607cc5420cfe19a6152cbf6294aaa45a3cf07ebc) | `0x7b45…8e55` | **relayer** |
+| 04 | `closeRound` (`RoundClosed`) | Base Sepolia (`84532`) | [`0x423fb357…9a4c04b0a`](https://sepolia.basescan.org/tx/0x423fb35765066c252551e91cca2d0a6c95938dbf9a4b4ee4718d6609a4c04b0a) | `0x1b3a…d78d` | owner |
+| 05 | `ChainSeekReactive.react()` | Reactive Lasna (`5318007`) | [`0xf26d6f71…1335cccd`](https://lasna.reactscan.net/tx/0xf26d6f71d057962e3cba2b44676b60f4f6eba60c90a9a3a7e3f2f9691335cccd) | `0x038e…6b82` | Reactive |
+| 06a | `TreasureVault.landTreasure()` | Ethereum Sepolia (`11155111`) | [`0x984c3251…07788fd0`](https://sepolia.etherscan.io/tx/0x984c3251f106768798ad154b838704c6a400725c44042d28f46781d507788fd0) | `0xf9f6…14b0` | Reactive (`status 0x1`, `0.00001 ETH` beacon) |
+| 06b | `ChainSeekGame.settleRound()` | Base Sepolia (`84532`) | [`0x15a2d4f9…8ee84be56`](https://sepolia.basescan.org/tx/0x15a2d4f9be62535a32df05802d98b71333ea6b7cef2f2d067624d9d8ee84be56) | `0xf9f6…14b0` | Reactive (`status 0x1`) |
+| 07 | `revealWinningBet` | Base Sepolia (`84532`) | [`0xbbc3701a…08157911`](https://sepolia.basescan.org/tx/0xbbc3701a596e79952b529fe7366e7fc441c37b3ac5e4e2667f13208008157911) | `0x7b45…8e55` | **relayer** |
+| 08 | `finalizeRound` | Base Sepolia (`84532`) | [`0xc2ff7a1c…1e29c9fd53`](https://sepolia.basescan.org/tx/0xc2ff7a1c5bcd351be9ca1ca36156d72a90e0434972073b968077071e29c9fd53) | `0x1b3a…d78d` | owner |
+| 09 | `claimPayout` | Base Sepolia (`84532`) | [`0xcd6364d9…aff819b7`](https://sepolia.basescan.org/tx/0xcd6364d98976fb891259afa917199083314d09510b0779e25eaf0bdcaff819b7) | `0x7b45…8e55` | **relayer** (`+0.0015 ETH` to `0x6D1d…0072`) |
 
 ---
 
@@ -231,20 +235,23 @@ Three switchable themes across every route (including `/docs` and 404, animated 
 
 ---
 
-## Privacy Model & Honest Limits
+## Privacy Model, Seeker Pool Design & Honest Limits
 
-### Phase 1 — Full ZK Achieved (Semaphore v4 Groth16)
-- **Unlinkable deposit → pick → payout:**
-  - `joinRound` links only `depositWallet ↔ identityCommitment` with a uniform `0.0005 ETH` stake.
-  - `submitSealedBet` is callable by any relayer with a real BN254 Groth16 proof (`@semaphore-protocol/proof` v4) proving group membership without revealing which identity bet, using `scope = roundId` for nullifier uniqueness and `message = uint256(keccak256(abi.encode(chainIdx, salt, recipient))) >> 8` (248-bit BN254-safe sealed commitment).
-  - `revealWinningBet` and `claimPayout` are callable by anyone; only winners reveal, so losing picks remain hidden permanently.
-- **Built-in Phase 2 Fallback (Config Switch, Not a Rewrite):**
-  - `ChainSeekGame.openRoundWithMode(..., zkMode = false)` switches any round to commit-reveal (`submitCommitBet`) sharing the exact same sealed-message, settlement, stealth treasure, reveal, split, and rollover pipeline.
+### Shielded Seeker Pool (`SeekerPool.sol` + `circuits/seeker_pool.circom`)
+- **Why an independent pool note (not reusing the Semaphore identity):** Reusing a player's Semaphore v4 identity commitment as their pool leaf would immediately leak `deposit ↔ round join` when that commitment later appears in `MemberJoined`. Instead, each player generates an independent random pool note `(nullifier, secret)` locally, deposits `0.0005 ETH` with `commitment = Poseidon2(nullifier, secret)` into a depth-20 incremental Poseidon Merkle tree (`PoseidonT3`, 100-root history, capacity `2^20`), and later joins *any* round with a fresh Semaphore v4 identity via a Groth16 spend proof submitted by the gasless relayer.
+- **Circuit & action binding:** `SeekerPoolSpend(20)` (5,314 R1CS constraints, 3 public inputs `[root, nullifierHash, actionHash]`) enforces `commitment = Poseidon2(nullifier, secret)`, `nullifierHash = Poseidon1(nullifier)`, depth-20 Merkle inclusion, and a quadratic constraint on `actionHash = keccak256(abi.encode(chainId, poolAddress, actionType, ...)) >> 8`. The relayer cannot tamper with `roundId`, `identityCommitment`, or `recipient`, nor replay a join proof as a withdrawal. Unused notes can be withdrawn gaslessly to any address via `SeekerPool.withdraw`.
+- **Keeping live v2 `ChainSeekGame` / RSC / Vaults intact:** Because the live v2 `ChainSeekGame.joinRound(roundId, identityCommitment)` is `external payable`, enforces an immutable `0.0005 ETH` `defaultBetAmount` (no setter), and never checks or logs `msg.sender`, `SeekerPool` forwards `0.0005 ETH` directly into `ChainSeekGame.joinRound` after verifying the Groth16 proof. No admin hooks, proxies, or RSC/vault redeployments are introduced; `SeekerPool` itself is fully immutable (no owner, no admin withdraw).
+- **Trusted setup transparency:**
+  - **Phase 1:** Official Hermez / Polygon Perpetual Powers of Tau `powersOfTau28_hez_final_14.ptau` (Blake2b-512 `eeefbcf7c3803b523c94112023c7ff89558f9b8e0cf5d6cdcba3ade60f168af4a181c9c21774b94fbae6c90411995f7d854d02ebd93fb66043dbb06f17a831c1` verified against `iden3/snarkjs`).
+  - **Phase 2:** Single-contributor testnet setup finalized with a public Base Sepolia blockhash beacon (block `65832690`, hash `0xa38abfe543271f5b186bbaee492c72950af1e1379b24c339ea8c397e63f63110`) and verified with `snarkjs zkey verify`. Mainnet production requires a multi-party Phase 2 MPC ceremony.
+- **Semaphore v4 sealed bets & Phase 2 fallback:** Once joined into a round's Semaphore v4 group, `submitSealedBet` verifies a canonical Semaphore v4 Groth16 proof (`scope = roundId`, 248-bit sealed message) via the relayer; `revealWinningBet` and `claimPayout` also go through the relayer so losing picks stay hidden forever and payouts land on fresh addresses. `openRoundWithMode(..., zkMode = false)` preserves the commit-reveal fallback.
 
-### Honest Privacy & Randomness Limits
-1. **Anonymity set size:** Semaphore v4 privacy is bounded by the number of distinct depositors in that round's group. In a 2–3 player demo round, timing correlation between `joinRound` and `submitSealedBet` can narrow suspects unless players join early and relay later.
-2. **Gas payer metadata:** the free relayer (`/api/relay`, default in Live mode) sends `submitSealedBet`, `revealWinningBet`, and `claimPayout`, so those hops are unlinked from the joining wallet. What stays visible: the public `joinRound` deposit, and timing correlation in small rounds. The relayer operator can also see request IPs. Choosing **Own wallet** and sending from the deposit EOA links the hops yourself.
-3. **Randomness bias:** `blockhash(targetBlock) ^ roundSalt` is transparent, verifiable, and requires no oracle, but a sequencer/validator controlling `targetBlock` could theoretically withhold a block for 1-bit grinding on high-value pots. Appropriate for low-stakes testnet games; production high-stakes deployments should pair with VRF/drand.
+### Honest Privacy & Trust Limits
+1. **Anonymity set size:** Pool unlinkability is bounded by the number of unspent/compatible deposits in `SeekerPool` at spend time (and Semaphore bet privacy by the number of members in the round). Small testnet pools offer limited anonymity.
+2. **Public deposit tx & timing correlation:** `SeekerPool.deposit` is still a public on-chain transaction from your wallet. Depositing and immediately joining a round seconds later creates a timing link; deposit ahead of time and wait for other deposits to widen the anonymity set.
+3. **Relayer metadata:** The testnet relayer (`/api/relay`) sees your HTTP IP and request timing (like any RPC). Anyone can also submit proofs from a fresh funded wallet or run their own relayer.
+4. **Browser key storage:** Unspent pool notes (`nullifier`, `secret`), Semaphore identities, and bet receipts live in browser `localStorage`; clearing site data loses access to unspent notes.
+5. **No third-party audit & testnet randomness:** Neither `SeekerPool` nor `ChainSeekGame` has been audited. `blockhash(targetBlock) ^ roundSalt` is suitable for testnet games, while high-stakes mainnet pots should pair with VRF/drand.
 
 ---
 
@@ -261,7 +268,7 @@ cd contracts
 forge install Reactive-Network/reactive-lib-omni --no-git
 forge test -vv
 ```
-This runs **13/13 tests**, including `ChainSeekRealZKTest` (which deploys the real `SemaphoreVerifier` + `PoseidonT3` + `Semaphore` contracts and verifies real BN254 Groth16 proofs on-chain) and callback gas/destination tests.
+This runs **20/20 tests**, including `SeekerPoolTest` (real `SeekerPoolSpend(20)` Groth16 proofs verified by `SeekerPoolVerifier`, double-spend & action-tamper reverts, withdrawal, and end-to-end pool join → Semaphore v4 bet), `ChainSeekRealZKTest` (real `SemaphoreVerifier` + `PoseidonT3` + `Semaphore`), and callback gas/destination tests.
 
 ### 2. Run the one-command local end-to-end Anvil demo
 ```bash

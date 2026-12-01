@@ -2,5 +2,5 @@
   "functions": {
     "api/relay.ts": { "maxDuration": 30 }
   },
-  "rewrites": [{ "source": "/((?!assets/|api/).*)", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/((?!assets/|api/|zk/).*)", "destination": "/index.html" }]
 }

@@ -1,4 +1,4 @@
-import type { LocalIdentityState, SealedBetReceipt } from "../lib/zk";
+import type { LocalIdentityState, PoolNoteSecret, SealedBetReceipt } from "../lib/zk";
 
 export type ThemeId = "dark" | "light";
 
@@ -35,8 +35,26 @@ export interface VisualPulseState {
 
 export type GameMode = "sandbox" | "live";
 
-/** How live bet / reveal / claim txs are sent: free gasless relayer (default) or the connected wallet. */
+/** How live pool-join / bet / reveal / claim / withdraw txs are sent: free gasless relayer (default) or the connected wallet. */
 export type SendVia = "relayer" | "wallet";
+
+/** How live round joins are performed: shielded SeekerPool (default) or direct wallet fallback. */
+export type JoinVia = "pool" | "direct";
+
+/** A shielded SeekerPool deposit note persisted locally in the browser (never sent on-chain). */
+export interface StoredPoolNote extends PoolNoteSecret {
+  id: string;
+  mode: GameMode;
+  poolAddress: string;
+  leafIndex?: number;
+  depositTx?: string;
+  depositedAt: number;
+  spentAt?: number;
+  spentAction?: "join" | "withdraw";
+  spentTx?: string;
+  spentRoundId?: number;
+  spentRecipient?: string;
+}
 
 /**
  * A sealed-bet receipt persisted in localStorage, scoped to the mode + contract it was created for
@@ -74,6 +92,14 @@ export interface ChainSeekGameController {
   round: RoundView;
   setZkModeLocal: (zk: boolean) => void;
   joinedRound: boolean;
+  joinVia: JoinVia;
+  setJoinVia: (v: JoinVia) => void;
+  poolAddress: string;
+  poolDepositCount: number;
+  poolNotes: StoredPoolNote[];
+  poolProving: boolean;
+  handleDepositToPool: () => Promise<void>;
+  handleWithdrawFromPool: (note: StoredPoolNote) => Promise<void>;
   handleJoinRound: () => Promise<void>;
   selectedChain: number;
   setSelectedChain: (idx: number) => void;

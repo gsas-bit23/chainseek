@@ -64,7 +64,10 @@
       "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
       "semaphoreV4": "0x8A1fd199516489B0Fb7153EB5f075cDAC83c693D",
       "chainSeekGame": "0xaad1425609b9c36c4886deeef90461ed056c02f8",
-      "treasureVault": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7"
+      "treasureVault": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7",
+      "poseidonT3": "0xB43122Ecb241DD50062641f089876679fd06599a",
+      "seekerPoolVerifier": "0x93a1781BC67A5DB9e9b20058b902B57b2c414A88",
+      "seekerPool": "0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28"
     },
     "ethSepolia": {
       "chainId": 11155111,
@@ -92,6 +95,13 @@
     "defaultTreasureGasLimit": 500000,
     "settleGasLimit": 500000,
     "perChain": {
+      "1301": {
+        "name": "Unichain Sepolia",
+        "treasureGasLimit": 500000,
+        "landTreasureEstimate": 91132,
+        "proxyExtraGas": 80000,
+        "proxyMaxChargeGas": 50000
+      },
       "84532": {
         "name": "Base Sepolia",
         "treasureGasLimit": 500000,
@@ -107,13 +117,6 @@
         "proxyMaxChargeGas": 50000,
         "setGasTx": "0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b",
         "setGasTxUrl": "https://lasna.reactscan.net/tx/0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b"
-      },
-      "1301": {
-        "name": "Unichain Sepolia",
-        "treasureGasLimit": 500000,
-        "landTreasureEstimate": 91132,
-        "proxyExtraGas": 80000,
-        "proxyMaxChargeGas": 50000
       }
     }
   },
@@ -152,7 +155,9 @@
         "directTopupTx": "0xac58544a3b88b472aad76a890945cb2046106aa255ad5c234a1314dbc0045f65",
         "directTopupEth": "0.0005"
       }
-    }
+    },
+    "seekerPoolVerifier": "0x78c6c1cd05217689b42e06f8919cc238630332bb9975feffc58d821792298b70",
+    "seekerPool": "0xa6910603ce0eecd6126bec25fb2622a6daeceb3d8eb16f1e571a366c41e80ec2"
   },
   "relayer": {
     "address": "0x7B4562454cfecD2AA92AC45636CFDdf04f168E55",
@@ -163,10 +168,13 @@
     "fundingUrl": "https://sepolia.basescan.org/tx/0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
     "fundingEth": "0.01",
     "relays": [
+      "poolJoinRound",
+      "poolWithdraw",
       "submitSealedBet",
       "revealWinningBet",
       "claimPayout"
-    ]
+    ],
+    "poolAddress": "0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28"
   },
   "bridges": [
     {
@@ -193,7 +201,13 @@
     "status": "superseded",
     "deployedAt": "2026-11-30T04:14:05.029Z",
     "defaultNumChains": 4,
-    "historicalRounds": ["2", "3", "4", "5", "6"],
+    "historicalRounds": [
+      "2",
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
     "networks": {
       "baseSepolia": {
         "chainId": 84532,
@@ -267,5 +281,37 @@
         "summary": "On v1, the append-only destination array included Reactive Lasna at index [2], making defaultNumChains=4 include a non-bettable slot. Fixed in v2 with a clean 3-destination RSC (Base [0], Eth Sepolia [1], Unichain [2]) and defaultNumChains=3."
       }
     ]
+  },
+  "seekerPool": {
+    "address": "0x3CdFbD637EBce35b921e34eb75f93c50cd0A2e28",
+    "verifier": "0x93a1781BC67A5DB9e9b20058b902B57b2c414A88",
+    "hasher": "0xB43122Ecb241DD50062641f089876679fd06599a",
+    "game": "0xaAd1425609b9c36c4886DEeef90461ed056c02f8",
+    "denominationEth": "0.0005",
+    "merkleDepth": 20,
+    "rootHistorySize": 100,
+    "deployBlock": 65834628,
+    "deployedAt": "2026-12-01T01:33:14.676Z",
+    "deployTx": "0xa6910603ce0eecd6126bec25fb2622a6daeceb3d8eb16f1e571a366c41e80ec2",
+    "verifierDeployTx": "0x78c6c1cd05217689b42e06f8919cc238630332bb9975feffc58d821792298b70",
+    "circuit": {
+      "name": "SeekerPoolSpend(20)",
+      "constraints": 5314,
+      "publicInputs": [
+        "root",
+        "nullifierHash",
+        "actionHash"
+      ],
+      "phase1Ptau": "powersOfTau28_hez_final_14.ptau",
+      "phase1PtauBlake2b512": "eeefbcf7c3803b523c94112023c7ff89558f9b8e0cf5d6cdcba3ade60f168af4a181c9c21774b94fbae6c90411995f7d854d02ebd93fb66043dbb06f17a831c1",
+      "phase1PtauSha256": "489be9e5ac65d524f7b1685baac8a183c6e77924fdb73d2b8105e335f277895d",
+      "phase2BeaconBlockBaseSepolia": 65832690,
+      "phase2BeaconHash": "0xa38abfe543271f5b186bbaee492c72950af1e1379b24c339ea8c397e63f63110",
+      "wasmSha256": "f3e807250494324a0975ccf7007c64150e5e91092e32f4ce9570626310e46360",
+      "zkeySha256": "060d4140f65ed5e655646bad052493ab151883263da70071e828ec3a919f7a0d",
+      "vkeySha256": "20eb2a6a76198391e3e2f5f317faf553ba5f19fffa6744c621db9be10cf1b7b8"
+    },
+    "keepsV2GameAndRsc": true,
+    "keepsV2Reason": "Live v2 ChainSeekGame.joinRound(roundId, identityCommitment) is external payable, requires fixed immutable defaultBetAmount (0.0005 ETH, no setter), and never checks or logs msg.sender. SeekerPool forwards ETH directly to ChainSeekGame.joinRound after Groth16 verification, preserving the immutable v2 Game/RSC/3-Vault stack and historical rounds v2-1..v2-3 without any soundness or immutability hole."
   }
 }
