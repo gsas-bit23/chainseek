@@ -23,8 +23,8 @@ export const DocsLayout: React.FC = () => {
         {/* Mobile / tablet compact section nav */}
         <div className="docs-mobile-nav">
           <div className="docs-mobile-nav__row">
-            <label htmlFor="docs-section-select" className="docs-mobile-nav__label mono">
-              <BookOpen size={13} /> Docs
+            <label htmlFor="docs-section-select" className="docs-mobile-nav__label">
+              <BookOpen size={16} strokeWidth={1.75} /> Docs
             </label>
             <select
               id="docs-section-select"
@@ -45,7 +45,7 @@ export const DocsLayout: React.FC = () => {
                 key={s.path}
                 to={s.path}
                 end={s.end}
-                className={({ isActive }) => `docs-mobile-pill mono${isActive ? " is-active" : ""}`}
+                className={({ isActive }) => `docs-mobile-pill${isActive ? " is-active" : ""}`}
               >
                 {s.shortTitle}
               </NavLink>
@@ -57,8 +57,8 @@ export const DocsLayout: React.FC = () => {
           {/* Desktop sticky sidebar */}
           <aside className="docs-sidebar" aria-label="Documentation navigation">
             <div className="docs-sidebar__sticky">
-              <div className="docs-sidebar__heading mono">
-                <BookOpen size={13} />
+              <div className="docs-sidebar__heading">
+                <BookOpen size={16} strokeWidth={1.75} />
                 <span>Documentation</span>
               </div>
 
@@ -69,7 +69,6 @@ export const DocsLayout: React.FC = () => {
                     to={s.path}
                     end={s.end}
                     className={({ isActive }) => `docs-sidebar__link${isActive ? " is-active" : ""}`}
-                    data-magnetic="true"
                   >
                     <span>{s.title}</span>
                   </NavLink>
@@ -79,21 +78,20 @@ export const DocsLayout: React.FC = () => {
               <div className="docs-sidebar__divider" />
 
               <div className="docs-sidebar__quick">
-                <span className="docs-sidebar__quick-title mono">Quick links</span>
-                <Link to="/play" className="docs-sidebar__quick-link" data-magnetic="true">
-                  Open Play Arena <ArrowRight size={13} />
+                <span className="docs-sidebar__quick-title">Quick links</span>
+                <Link to="/play" className="docs-sidebar__quick-link">
+                  Open Play Arena <ArrowRight size={16} strokeWidth={1.75} />
                 </Link>
-                <Link to="/proof" className="docs-sidebar__quick-link" data-magnetic="true">
-                  Latest Round Proof <ArrowRight size={13} />
+                <Link to="/proof" className="docs-sidebar__quick-link">
+                  Latest Round Proof <ArrowRight size={16} strokeWidth={1.75} />
                 </Link>
                 <a
                   href="https://github.com/gsas-bit23/chainseek"
                   target="_blank"
                   rel="noreferrer"
                   className="docs-sidebar__quick-link"
-                  data-magnetic="true"
                 >
-                  GitHub Repo <ExternalLink size={12} />
+                  GitHub Repo <ExternalLink size={16} strokeWidth={1.75} />
                 </a>
               </div>
             </div>
@@ -106,9 +104,9 @@ export const DocsLayout: React.FC = () => {
             {(prevDoc || nextDoc) && (
               <nav className="docs-pager" aria-label="Documentation pagination">
                 {prevDoc ? (
-                  <Link to={prevDoc.path} className="docs-pager__card" data-magnetic="true">
-                    <span className="docs-pager__dir mono">
-                      <ArrowLeft size={12} /> Previous
+                  <Link to={prevDoc.path} className="docs-pager__card">
+                    <span className="docs-pager__dir">
+                      <ArrowLeft size={16} strokeWidth={1.75} /> Previous
                     </span>
                     <strong className="docs-pager__title">{prevDoc.title}</strong>
                   </Link>
@@ -116,9 +114,9 @@ export const DocsLayout: React.FC = () => {
                   <div />
                 )}
                 {nextDoc ? (
-                  <Link to={nextDoc.path} className="docs-pager__card docs-pager__card--next" data-magnetic="true">
-                    <span className="docs-pager__dir mono">
-                      Next <ArrowRight size={12} />
+                  <Link to={nextDoc.path} className="docs-pager__card docs-pager__card--next">
+                    <span className="docs-pager__dir">
+                      Next <ArrowRight size={16} strokeWidth={1.75} />
                     </span>
                     <strong className="docs-pager__title">{nextDoc.title}</strong>
                   </Link>

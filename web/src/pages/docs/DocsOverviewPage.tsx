@@ -8,7 +8,7 @@ export const DocsOverviewPage: React.FC = () => {
 
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">ChainSeek Documentation</div>
+      <div className="docs-kicker">ChainSeek Documentation</div>
       <h1 className="docs-title">Anonymous cross-chain hide-and-seek.</h1>
       <p className="docs-lead">
         A reactive smart contract on Reactive Lasna throws a live treasure transaction onto a random destination chain.
@@ -49,18 +49,18 @@ export const DocsOverviewPage: React.FC = () => {
       </ul>
 
       <div className="docs-cta-row">
-        <Link to="/play" className="btn btn--primary" data-magnetic="true">
-          Try the Play Arena <ArrowRight size={15} />
+        <Link to="/play" className="btn btn--primary">
+          Try the Play Arena <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
-        <Link to="/proof" className="btn btn--outline" data-magnetic="true">
-          <ShieldCheck size={15} /> Inspect the latest live round
+        <Link to="/proof" className="btn btn--secondary">
+          <ShieldCheck size={16} strokeWidth={1.75} /> Inspect the latest live round
         </Link>
       </div>
 
       <h2>Contents</h2>
       <div className="docs-toc-grid">
         {childSections.map((section, i) => (
-          <Link key={section.path} to={section.path} className="docs-toc-card hud" data-magnetic="true">
+          <Link key={section.path} to={section.path} className="docs-toc-card">
             <span className="docs-toc-card__num mono">0{i + 1}</span>
             <strong className="docs-toc-card__title">{section.title}</strong>
             <p className="docs-toc-card__desc">{section.summary}</p>

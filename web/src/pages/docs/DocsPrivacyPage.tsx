@@ -6,7 +6,7 @@ import { RELAYER } from "../../config/chains";
 export const DocsPrivacyPage: React.FC = () => {
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">Zero-Knowledge Architecture</div>
+      <div className="docs-kicker">Zero-Knowledge Architecture</div>
       <h1 className="docs-title">Privacy &amp; Semaphore v4 ZK</h1>
       <p className="docs-lead">
         ChainSeek achieves full Phase 1 zero-knowledge betting using canonical Semaphore v4 Groth16 proofs verified
@@ -148,10 +148,10 @@ export const DocsPrivacyPage: React.FC = () => {
       </div>
 
       <div className="docs-cta-row">
-        <Link to="/play" className="btn btn--primary" data-magnetic="true">
-          Generate a Groth16 proof in Sandbox <ArrowRight size={15} />
+        <Link to="/play" className="btn btn--primary">
+          Generate a Groth16 proof in Sandbox <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
-        <Link to="/proof" className="btn btn--outline" data-magnetic="true">
+        <Link to="/proof" className="btn btn--secondary">
           See 4-wallet proof on-chain
         </Link>
       </div>

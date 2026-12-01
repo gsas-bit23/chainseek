@@ -2,13 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { PROOF_OF_LOOP, RELAYER } from "../config/chains";
-import type { ThemeId } from "../types/theme";
 
-interface ProofOfLoopProps {
-  theme: ThemeId;
-}
-
-export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
+export const ProofOfLoop: React.FC = () => {
   return (
     <section className="page-minimal-section">
       <div className="landing-container">
@@ -19,38 +14,37 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
               Live Round #{PROOF_OF_LOOP.roundId}: every hop on-chain.
             </p>
           </div>
-          <Link to="/docs/contracts" className="btn btn--outline btn--sm" data-magnetic="true">
-            Details in docs <ArrowRight size={14} />
+          <Link to="/docs/contracts" className="btn btn--ghost btn--sm">
+            Details in docs <ArrowRight size={16} strokeWidth={1.75} />
           </Link>
         </div>
 
-        <div className={`proof-shell proof-shell--compact hud panel--${theme}`}>
-          {/* Compact key results */}
+        <div className="proof-shell">
+          {/* Summary stats */}
           <div className="proof-loop__summary">
             <div className="summary-tile">
-              <span className="summary-tile__label mono">Winner</span>
+              <span className="summary-tile__label">Winner</span>
               <strong className="summary-tile__val">{PROOF_OF_LOOP.winningChainName}</strong>
             </div>
             <div className="summary-tile">
-              <span className="summary-tile__label mono">Loop Latency</span>
-              <strong className="summary-tile__val">~{PROOF_OF_LOOP.fullLoopSeconds}s</strong>
+              <span className="summary-tile__label">Loop latency</span>
+              <strong className="summary-tile__val mono">~{PROOF_OF_LOOP.fullLoopSeconds}s</strong>
             </div>
             <div className="summary-tile">
-              <span className="summary-tile__label mono">Stealth Address</span>
+              <span className="summary-tile__label">Stealth address</span>
               <a
                 href={PROOF_OF_LOOP.treasureStealthUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="summary-tile__link mono"
-                data-magnetic="true"
               >
                 {PROOF_OF_LOOP.treasureStealth.slice(0, 10)}…{PROOF_OF_LOOP.treasureStealth.slice(-6)}{" "}
-                <ExternalLink size={12} />
+                <ExternalLink size={16} strokeWidth={1.75} />
               </a>
             </div>
             <div className="summary-tile">
-              <span className="summary-tile__label mono">Payout</span>
-              <strong className="summary-tile__val">{PROOF_OF_LOOP.payoutReceivedETH} ETH</strong>
+              <span className="summary-tile__label">Payout</span>
+              <strong className="summary-tile__val mono">{PROOF_OF_LOOP.payoutReceivedETH} ETH</strong>
             </div>
           </div>
 
@@ -60,7 +54,7 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
             </p>
           )}
 
-          {/* Compact Tx Hash Table (latest live round) */}
+          {/* Transaction table */}
           <div className="tx-table-wrap">
             <table className="tx-table">
               <thead>
@@ -80,11 +74,11 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
                       <strong>{tx.action}</strong>
                     </td>
                     <td>
-                      <span className={`net-badge net-badge--${tx.chainId} mono`}>{tx.network}</span>
+                      <span className={`net-badge net-badge--${tx.chainId}`}>{tx.network}</span>
                     </td>
                     <td className="mono">
-                      <a href={tx.url} target="_blank" rel="noreferrer" className="tx-link" data-magnetic="true">
-                        {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={11} />
+                      <a href={tx.url} target="_blank" rel="noreferrer" className="tx-link">
+                        {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={16} strokeWidth={1.75} />
                       </a>
                     </td>
                     <td className="mono" data-testid="tx-from">
@@ -92,7 +86,10 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
                         <span title={tx.from}>
                           {tx.from.slice(0, 6)}…{tx.from.slice(-4)}
                           {tx.from.toLowerCase() === RELAYER.address.toLowerCase() && (
-                            <span className="from-tag"> relayer</span>
+                            <>
+                              {" "}
+                              <span className="from-tag">relayer</span>
+                            </>
                           )}
                         </span>
                       ) : (

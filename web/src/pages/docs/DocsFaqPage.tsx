@@ -40,7 +40,7 @@ const FAQ_ITEMS = [
 export const DocsFaqPage: React.FC = () => {
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">Reference</div>
+      <div className="docs-kicker">Reference</div>
       <h1 className="docs-title">Frequently Asked Questions</h1>
       <p className="docs-lead">
         Short, practical answers for playing ChainSeek on Base Sepolia or testing in Browser ZK Sandbox.
@@ -56,10 +56,10 @@ export const DocsFaqPage: React.FC = () => {
       </div>
 
       <div className="docs-cta-row">
-        <Link to="/play" className="btn btn--primary" data-magnetic="true">
-          Go to Play Arena <ArrowRight size={15} />
+        <Link to="/play" className="btn btn--primary">
+          Go to Play Arena <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
-        <Link to="/docs/contracts" className="btn btn--outline" data-magnetic="true">
+        <Link to="/docs/contracts" className="btn btn--secondary">
           View Contract Addresses
         </Link>
       </div>

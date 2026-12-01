@@ -47,14 +47,14 @@ const PHASES = [
 export const DocsMainnetPage: React.FC = () => {
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">Plan · Not Live</div>
+      <div className="docs-kicker">Plan · Not Live</div>
       <h1 className="docs-title">Mainnet Roadmap</h1>
       <p className="docs-lead">
         How ChainSeek could move from testnet to mainnet. This is a plan, not a product: today ChainSeek runs on
         testnets only, with no real funds.
       </p>
 
-      <div className="docs-callout" data-testid="mainnet-testnet-only">
+      <div className="docs-callout docs-callout--warn" data-testid="mainnet-testnet-only">
         <strong>Testnet only today.</strong> ChainSeek is not deployed on any mainnet. Nothing on this page is live,
         and there are no dates, fees, tokens, or partners to announce.
       </div>
@@ -91,7 +91,7 @@ export const DocsMainnetPage: React.FC = () => {
       <p>
         These are the mainnet chains Reactive lists as supported origins and destinations on its{" "}
         <a href={REACTIVE_DOCS_URL} target="_blank" rel="noreferrer" className="docs-ext-link">
-          origins &amp; destinations page <ExternalLink size={11} />
+          origins &amp; destinations page <ExternalLink size={16} strokeWidth={1.75} />
         </a>
         . It is a map of where a future ChainSeek could land, not a list of where it runs today.
       </p>
@@ -252,11 +252,11 @@ export const DocsMainnetPage: React.FC = () => {
       </ul>
 
       <div className="docs-cta-row">
-        <Link to="/docs/chains" className="btn btn--outline" data-magnetic="true">
-          Current testnet chains <ArrowRight size={15} />
+        <Link to="/docs/chains" className="btn btn--secondary">
+          Current testnet chains <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
-        <Link to="/play" className="btn btn--primary" data-magnetic="true">
-          Play on testnet <ArrowRight size={15} />
+        <Link to="/play" className="btn btn--primary">
+          Play on testnet <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
       </div>
     </div>

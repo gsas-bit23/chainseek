@@ -149,14 +149,19 @@ const CANONICAL_INFRA = [
 const FromCell: React.FC<{ from: string }> = ({ from }) => (
   <span title={from}>
     {from.slice(0, 6)}…{from.slice(-4)}
-    {from.toLowerCase() === RELAYER.address.toLowerCase() && <span className="from-tag"> relayer</span>}
+    {from.toLowerCase() === RELAYER.address.toLowerCase() && (
+      <>
+        {" "}
+        <span className="from-tag">relayer</span>
+      </>
+    )}
   </span>
 );
 
 export const DocsContractsPage: React.FC = () => {
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">On-Chain Reference</div>
+      <div className="docs-kicker">On-Chain Reference</div>
       <h1 className="docs-title">Contracts &amp; Proof of Loop</h1>
       <p className="docs-lead">
         Live v2 testnet contracts: a 3-destination RSC (Base Sepolia, Ethereum Sepolia, Unichain Sepolia) with
@@ -186,18 +191,18 @@ export const DocsContractsPage: React.FC = () => {
                 </td>
                 <td className="mono">
                   <a href={row.addressUrl} target="_blank" rel="noreferrer" className="docs-ext-link">
-                    {row.address.slice(0, 10)}…{row.address.slice(-6)} <ExternalLink size={11} />
+                    {row.address.slice(0, 10)}…{row.address.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                 </td>
                 <td className="mono">
                   <a href={row.txUrl} target="_blank" rel="noreferrer" className="docs-ext-link">
-                    {row.txLabel} <ExternalLink size={11} />
+                    {row.txLabel} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                   {row.extraTxUrl && (
                     <>
                       {" · "}
                       <a href={row.extraTxUrl} target="_blank" rel="noreferrer" className="docs-ext-link">
-                        {row.extraTxLabel} <ExternalLink size={11} />
+                        {row.extraTxLabel} <ExternalLink size={16} strokeWidth={1.75} />
                       </a>
                     </>
                   )}
@@ -247,7 +252,7 @@ export const DocsContractsPage: React.FC = () => {
                 <td className="mono">{item.network}</td>
                 <td className="mono">
                   <a href={item.url} target="_blank" rel="noreferrer" className="docs-ext-link">
-                    {item.address} <ExternalLink size={11} />
+                    {item.address} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                 </td>
               </tr>
@@ -270,7 +275,7 @@ export const DocsContractsPage: React.FC = () => {
         <li>
           <strong>One-time stealth treasure address:</strong>{" "}
           <a href={PROOF_OF_LOOP.treasureStealthUrl} target="_blank" rel="noreferrer" className="docs-ext-link mono">
-            {PROOF_OF_LOOP.treasureStealth} <ExternalLink size={11} />
+            {PROOF_OF_LOOP.treasureStealth} <ExternalLink size={16} strokeWidth={1.75} />
           </a>{" "}
           ({PROOF_OF_LOOP.beaconNote})
         </li>
@@ -306,7 +311,7 @@ export const DocsContractsPage: React.FC = () => {
                     rel="noreferrer"
                     className="docs-ext-link"
                   >
-                    {w.address} <ExternalLink size={11} />
+                    {w.address} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                 </td>
               </tr>
@@ -336,11 +341,11 @@ export const DocsContractsPage: React.FC = () => {
                   <strong>{tx.action}</strong>
                 </td>
                 <td>
-                  <span className={`net-badge net-badge--${tx.chainId} mono`}>{tx.network}</span>
+                  <span className={`net-badge net-badge--${tx.chainId}`}>{tx.network}</span>
                 </td>
                 <td className="mono">
-                  <a href={tx.url} target="_blank" rel="noreferrer" className="tx-link" data-magnetic="true">
-                    {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={11} />
+                  <a href={tx.url} target="_blank" rel="noreferrer" className="tx-link">
+                    {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                 </td>
                 <td className="mono">{tx.from ? <FromCell from={tx.from} /> : "—"}</td>
@@ -375,7 +380,7 @@ export const DocsContractsPage: React.FC = () => {
                 <td className="mono">{row.network}</td>
                 <td className="mono">
                   <a href={row.url} target="_blank" rel="noreferrer" className="docs-ext-link">
-                    {row.address.slice(0, 10)}…{row.address.slice(-6)} <ExternalLink size={11} />
+                    {row.address.slice(0, 10)}…{row.address.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
                   </a>
                 </td>
               </tr>
@@ -385,11 +390,11 @@ export const DocsContractsPage: React.FC = () => {
       </div>
 
       <div className="docs-cta-row">
-        <Link to="/proof" className="btn btn--outline" data-magnetic="true">
-          Compact Proof view <ArrowRight size={15} />
+        <Link to="/proof" className="btn btn--secondary">
+          Compact Proof view <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
-        <Link to="/play" className="btn btn--primary" data-magnetic="true">
-          Open Play Arena <ArrowRight size={15} />
+        <Link to="/play" className="btn btn--primary">
+          Open Play Arena <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
       </div>
     </div>

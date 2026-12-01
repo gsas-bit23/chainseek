@@ -20,7 +20,7 @@ export const DocsChainsPage: React.FC = () => {
 
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">Network Reference</div>
+      <div className="docs-kicker">Network Reference</div>
       <h1 className="docs-title">Chains &amp; Roles</h1>
       <p className="docs-lead">
         ChainSeek spans four EVM testnets: exactly three destination chains where the treasure can land (Base
@@ -28,7 +28,7 @@ export const DocsChainsPage: React.FC = () => {
         The RSC picks <code>seed % 3</code>, so every round lands on a chain a player can bet on. These are
         every testnet destination on Reactive&apos;s{" "}
         <a href="https://dev.reactive.network/origins-and-destinations" target="_blank" rel="noreferrer" className="docs-ext-link">
-          origins &amp; destinations <ExternalLink size={11} />
+          origins &amp; destinations <ExternalLink size={16} strokeWidth={1.75} />
         </a>{" "}
         list.
       </p>
@@ -54,7 +54,7 @@ export const DocsChainsPage: React.FC = () => {
               <td>Origin + Destination [0]</td>
               <td>
                 <a href={base.explorerBase} target="_blank" rel="noreferrer" className="docs-ext-link mono">
-                  BaseScan <ExternalLink size={12} />
+                  BaseScan <ExternalLink size={16} strokeWidth={1.75} />
                 </a>
               </td>
             </tr>
@@ -67,7 +67,7 @@ export const DocsChainsPage: React.FC = () => {
               <td>Destination [1]</td>
               <td>
                 <a href={eth.explorerBase} target="_blank" rel="noreferrer" className="docs-ext-link mono">
-                  Etherscan <ExternalLink size={12} />
+                  Etherscan <ExternalLink size={16} strokeWidth={1.75} />
                 </a>
               </td>
             </tr>
@@ -80,7 +80,7 @@ export const DocsChainsPage: React.FC = () => {
               <td>Destination [2]</td>
               <td>
                 <a href={uni.explorerBase} target="_blank" rel="noreferrer" className="docs-ext-link mono">
-                  Uniscan <ExternalLink size={11} />
+                  Uniscan <ExternalLink size={16} strokeWidth={1.75} />
                 </a>
               </td>
             </tr>
@@ -93,7 +93,7 @@ export const DocsChainsPage: React.FC = () => {
               <td>RSC Host (Autonomous Oracle) · not a destination</td>
               <td>
                 <a href={lasna.explorerBase} target="_blank" rel="noreferrer" className="docs-ext-link mono">
-                  Reactscan <ExternalLink size={12} />
+                  Reactscan <ExternalLink size={16} strokeWidth={1.75} />
                 </a>
               </td>
             </tr>
@@ -114,7 +114,7 @@ export const DocsChainsPage: React.FC = () => {
             rel="noreferrer"
             className="docs-ext-link mono"
           >
-            {DEPLOYED.gameAddress.slice(0, 10)}…{DEPLOYED.gameAddress.slice(-6)} <ExternalLink size={11} />
+            {DEPLOYED.gameAddress.slice(0, 10)}…{DEPLOYED.gameAddress.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
           </a>
           ), which manages deposits, Semaphore v4 group registration, sealed bet verification, round closing, reveals,
           and payouts.
@@ -130,7 +130,7 @@ export const DocsChainsPage: React.FC = () => {
             rel="noreferrer"
             className="docs-ext-link mono"
           >
-            {DEPLOYED.vaultBase.slice(0, 10)}…{DEPLOYED.vaultBase.slice(-6)} <ExternalLink size={11} />
+            {DEPLOYED.vaultBase.slice(0, 10)}…{DEPLOYED.vaultBase.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
           </a>
           ) and receives authenticated Omni callbacks through Callback Proxy <code>{base.callbackProxy}</code>.
         </li>
@@ -149,7 +149,7 @@ export const DocsChainsPage: React.FC = () => {
             rel="noreferrer"
             className="docs-ext-link mono"
           >
-            {DEPLOYED.vaultEth.slice(0, 10)}…{DEPLOYED.vaultEth.slice(-6)} <ExternalLink size={11} />
+            {DEPLOYED.vaultEth.slice(0, 10)}…{DEPLOYED.vaultEth.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
           </a>
           ).
         </li>
@@ -178,7 +178,7 @@ export const DocsChainsPage: React.FC = () => {
             rel="noreferrer"
             className="docs-ext-link mono"
           >
-            {DEPLOYED.vaultUnichain.slice(0, 10)}…{DEPLOYED.vaultUnichain.slice(-6)} <ExternalLink size={11} />
+            {DEPLOYED.vaultUnichain.slice(0, 10)}…{DEPLOYED.vaultUnichain.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
           </a>
           ), deployed with Unichain Sepolia&apos;s official callback proxy <code>{uni.callbackProxy}</code> and{" "}
           <code>ChainSeekReactive</code> as the only allowed sender.
@@ -193,7 +193,7 @@ export const DocsChainsPage: React.FC = () => {
       </ul>
 
       <h2>
-        <Radio size={18} className="docs-inline-icon" /> Reactive Lasna (5318007) — Autonomous Oracle (RSC Host)
+        <Radio size={20} strokeWidth={1.75} className="docs-inline-icon" /> Reactive Lasna (5318007) — Autonomous Oracle (RSC Host)
       </h2>
       <p>
         Reactive Lasna hosts <code>ChainSeekReactive</code> (
@@ -203,7 +203,7 @@ export const DocsChainsPage: React.FC = () => {
           rel="noreferrer"
           className="docs-ext-link mono"
         >
-          {DEPLOYED.rscAddress.slice(0, 10)}…{DEPLOYED.rscAddress.slice(-6)} <ExternalLink size={11} />
+          {DEPLOYED.rscAddress.slice(0, 10)}…{DEPLOYED.rscAddress.slice(-6)} <ExternalLink size={16} strokeWidth={1.75} />
         </a>
         ), which subscribes to Base Sepolia&apos;s <code>RoundClosed</code> event through the Reactive Omni System
         Contract (<code>{REACTIVE_SYSTEM_CONTRACT}</code>) and dispatches both destination and settlement callbacks

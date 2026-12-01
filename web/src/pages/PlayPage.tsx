@@ -1,6 +1,5 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, X } from "lucide-react";
 import { TARGET_CHAINS } from "../config/chains";
 import { useAppState } from "../context/AppStateContext";
@@ -17,8 +16,7 @@ interface FlowStep {
 }
 
 export const PlayPage: React.FC = () => {
-  const { game, theme } = useAppState();
-  const prefersReduced = useReducedMotion() ?? false;
+  const { game } = useAppState();
 
   const winningChain =
     game.round.winningChainIdx !== null && game.round.winningChainIdx >= 0
@@ -72,19 +70,20 @@ export const PlayPage: React.FC = () => {
             <div>
               <h1 className="page-top-bar__title">Play</h1>
               <p className="page-top-bar__sub">
-                {game.mode === "live" ? "Base Sepolia testnet" : "Browser ZK Sandbox — no gas"}{" "}
-                <Link to="/docs/how-it-works" className="page-top-bar__link mono" data-magnetic="true">
-                  How it works <ArrowRight size={12} />
+                <span>
+                  {game.mode === "live" ? "Base Sepolia testnet" : "Browser ZK Sandbox — no gas"}
+                </span>
+                <Link to="/docs/how-it-works" className="page-top-bar__link">
+                  How it works <ArrowRight size={16} strokeWidth={1.75} />
                 </Link>
               </p>
             </div>
 
-            <div className="arena-mode-pill mono">
+            <div className="arena-mode-pill" role="group" aria-label="Game mode">
               <button
                 type="button"
                 className={`arena-mode-pill__btn ${game.mode === "live" ? "is-active" : ""}`}
                 onClick={() => game.setMode("live")}
-                data-magnetic="true"
               >
                 Live
               </button>
@@ -92,7 +91,6 @@ export const PlayPage: React.FC = () => {
                 type="button"
                 className={`arena-mode-pill__btn ${game.mode === "sandbox" ? "is-active" : ""}`}
                 onClick={() => game.setMode("sandbox")}
-                data-magnetic="true"
               >
                 Sandbox
               </button>
@@ -108,7 +106,7 @@ export const PlayPage: React.FC = () => {
                 aria-current={step.status === "current" ? "step" : undefined}
               >
                 <span className="play-flow__badge mono">
-                  {step.status === "done" ? <Check size={12} /> : step.num}
+                  {step.status === "done" ? <Check size={16} strokeWidth={1.75} /> : step.num}
                 </span>
                 <span className="play-flow__label">{step.label}</span>
               </li>
@@ -116,12 +114,7 @@ export const PlayPage: React.FC = () => {
           </ol>
 
           {game.error && (
-            <motion.div
-              className="error-banner"
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              role="alert"
-            >
+            <div className="error-banner" role="alert">
               <span>{game.error}</span>
               <button
                 type="button"
@@ -129,19 +122,18 @@ export const PlayPage: React.FC = () => {
                 onClick={game.clearError}
                 aria-label="Dismiss error"
               >
-                <X size={14} />
+                <X size={16} strokeWidth={1.75} />
               </button>
-            </motion.div>
+            </div>
           )}
 
           <RoundTimeline
             roundId={game.round.roundId}
             state={game.round.state}
-            theme={theme}
             winningChainName={winningChain?.name ?? null}
           />
 
-          <PlayConsole game={game} theme={theme} reducedMotion={prefersReduced} />
+          <PlayConsole game={game} />
         </div>
       </section>
     </PageTransition>

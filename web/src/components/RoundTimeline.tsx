@@ -1,21 +1,19 @@
 import React from "react";
-import { motion } from "motion/react";
 import { Check, CircleDot, Lock, Radio, Sparkles, Trophy } from "lucide-react";
-import type { RoundStateLabel, ThemeId } from "../types/theme";
+import type { RoundStateLabel } from "../types/theme";
 
 interface RoundTimelineProps {
   roundId: number;
   state: RoundStateLabel;
-  theme: ThemeId;
   winningChainName: string | null;
 }
 
 const STEPS: { key: string; label: string; icon: React.ReactNode }[] = [
-  { key: "Open", label: "Bets", icon: <Lock size={13} /> },
-  { key: "Closed", label: "Closed", icon: <CircleDot size={13} /> },
-  { key: "React", label: "Lasna", icon: <Radio size={13} /> },
-  { key: "Settled", label: "Settled", icon: <Sparkles size={13} /> },
-  { key: "Finalized", label: "Claimed", icon: <Trophy size={13} /> },
+  { key: "Open", label: "Bets", icon: <Lock size={16} strokeWidth={1.75} /> },
+  { key: "Closed", label: "Closed", icon: <CircleDot size={16} strokeWidth={1.75} /> },
+  { key: "React", label: "Lasna", icon: <Radio size={16} strokeWidth={1.75} /> },
+  { key: "Settled", label: "Settled", icon: <Sparkles size={16} strokeWidth={1.75} /> },
+  { key: "Finalized", label: "Claimed", icon: <Trophy size={16} strokeWidth={1.75} /> },
 ];
 
 function stateToIndex(state: RoundStateLabel): number {
@@ -25,13 +23,13 @@ function stateToIndex(state: RoundStateLabel): number {
   return 4;
 }
 
-export const RoundTimeline: React.FC<RoundTimelineProps> = ({ roundId, state, theme, winningChainName }) => {
+export const RoundTimeline: React.FC<RoundTimelineProps> = ({ roundId, state, winningChainName }) => {
   const activeIdx = stateToIndex(state);
 
   return (
-    <div className={`timeline hud timeline--${theme}`} aria-label={`Round ${roundId} lifecycle`}>
-      <div className="timeline__header mono">
-        <span className="timeline__title">Round #{roundId}</span>
+    <div className="round-timeline timeline" aria-label={`Round ${roundId} lifecycle`}>
+      <div className="timeline__header">
+        <span className="timeline__title mono">Round #{roundId}</span>
         <span className="timeline__status">
           {winningChainName ? `Winner: ${winningChainName}` : state}
         </span>
@@ -41,19 +39,15 @@ export const RoundTimeline: React.FC<RoundTimelineProps> = ({ roundId, state, th
           const isDone = idx < activeIdx || (state === "Finalized" && idx === 4);
           const isCurrent = idx === activeIdx && state !== "Finalized";
           return (
-            <motion.div
+            <div
               key={s.key}
               className={`timeline__step ${isDone ? "is-done" : ""} ${isCurrent ? "is-current" : ""}`}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: idx * 0.03 }}
             >
               <div className="timeline__node">
-                {isDone ? <Check size={13} /> : s.icon}
-                {isCurrent && <span className="timeline__pulse" />}
+                {isDone ? <Check size={16} strokeWidth={1.75} /> : s.icon}
               </div>
               <div className="timeline__label">{s.label}</div>
-            </motion.div>
+            </div>
           );
         })}
       </div>

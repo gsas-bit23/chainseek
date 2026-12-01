@@ -5,7 +5,7 @@ import { ArrowRight } from "lucide-react";
 export const DocsHowItWorksPage: React.FC = () => {
   return (
     <div className="docs-prose">
-      <div className="docs-kicker mono">Protocol Lifecycle</div>
+      <div className="docs-kicker">Protocol Lifecycle</div>
       <h1 className="docs-title">How It Works</h1>
       <p className="docs-lead">
         Every round runs through four cryptographic beats—no central server holding your pick, no off-chain keeper
@@ -14,7 +14,7 @@ export const DocsHowItWorksPage: React.FC = () => {
 
       <div className="docs-steps">
         <section className="docs-step-block">
-          <div className="docs-step-block__num mono">01 · JOIN ANONYMOUSLY</div>
+          <div className="docs-step-block__num mono">01 · Join anonymously</div>
           <h2>Uniform deposit + Semaphore commitment</h2>
           <p>
             A player generates a fresh Semaphore v4 identity locally in the browser and calls{" "}
@@ -29,7 +29,7 @@ export const DocsHowItWorksPage: React.FC = () => {
         </section>
 
         <section className="docs-step-block">
-          <div className="docs-step-block__num mono">02 · SEALED BET + IN-BROWSER GROTH16</div>
+          <div className="docs-step-block__num mono">02 · Sealed bet + in-browser Groth16</div>
           <h2>Prove membership without revealing who you are</h2>
           <p>
             The player picks a target chain (<code>chainIdx</code>), generates a random 32-byte <code>salt</code>, and
@@ -48,7 +48,7 @@ export const DocsHowItWorksPage: React.FC = () => {
         </section>
 
         <section className="docs-step-block">
-          <div className="docs-step-block__num mono">03 · AUTONOMOUS REACTIVE THROW</div>
+          <div className="docs-step-block__num mono">03 · Autonomous Reactive throw</div>
           <h2>Reactive Lasna picks the landing and fires both callbacks</h2>
           <p>
             Once the pre-committed future block (<code>targetBlock = block.number + K</code>) passes, anyone calls{" "}
@@ -80,7 +80,7 @@ export const DocsHowItWorksPage: React.FC = () => {
         </section>
 
         <section className="docs-step-block">
-          <div className="docs-step-block__num mono">04 · REVEAL, CLAIM &amp; VANISH</div>
+          <div className="docs-step-block__num mono">04 · Reveal, claim &amp; vanish</div>
           <h2>Winners split the pot to a fresh address</h2>
           <p>
             During the reveal window, winners submit <code>revealWinningBet(roundId, chainIdx, salt, recipient)</code>{" "}
@@ -114,10 +114,10 @@ export const DocsHowItWorksPage: React.FC = () => {
       </ul>
 
       <div className="docs-cta-row">
-        <Link to="/play" className="btn btn--primary" data-magnetic="true">
-          Run a round in Play Arena <ArrowRight size={15} />
+        <Link to="/play" className="btn btn--primary">
+          Run a round in Play Arena <ArrowRight size={16} strokeWidth={1.75} />
         </Link>
-        <Link to="/docs/privacy" className="btn btn--outline" data-magnetic="true">
+        <Link to="/docs/privacy" className="btn btn--secondary">
           Read Privacy &amp; ZK details
         </Link>
       </div>

@@ -5,105 +5,111 @@ import { ArrowRight, BookOpen, EyeOff, Fingerprint, ShieldCheck } from "lucide-r
 import { useAppState } from "../context/AppStateContext";
 import { LiveStatsStrip } from "../components/LiveStatsStrip";
 import { PageTransition } from "../components/PageTransition";
-import { SonarAbyssStage } from "../themes/SonarAbyssStage";
-import { PaperHeistStage } from "../themes/PaperHeistStage";
-import { SignalStaticStage } from "../themes/SignalStaticStage";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 const QUICK_STEPS = [
-  { icon: Fingerprint, label: "Join anonymously" },
-  { icon: ShieldCheck, label: "Seal your bet" },
-  { icon: EyeOff, label: "Claim fresh" },
+  {
+    icon: Fingerprint,
+    label: "Join anonymously",
+    desc: "Deposit a uniform stake with a local Semaphore v4 identity commitment.",
+    to: "/docs/how-it-works",
+  },
+  {
+    icon: ShieldCheck,
+    label: "Seal your bet",
+    desc: "Prove membership in-browser with Groth16 and hide your chain pick.",
+    to: "/docs/how-it-works",
+  },
+  {
+    icon: EyeOff,
+    label: "Claim fresh",
+    desc: "Winners reveal via relayer and withdraw to a fresh, unlinkable address.",
+    to: "/docs/how-it-works",
+  },
 ];
 
 export const HomePage: React.FC = () => {
-  const { game, theme } = useAppState();
+  const { game } = useAppState();
   const prefersReduced = useReducedMotion() ?? false;
 
   return (
     <PageTransition>
-      {/* SPACIOUS MINIMAL HERO */}
-      <section className="hero-cinema hero-cinema--minimal">
-        {theme === "sonar" && <SonarAbyssStage game={game} reducedMotion={prefersReduced} variant="hero" />}
-        {theme === "heist" && <PaperHeistStage game={game} reducedMotion={prefersReduced} variant="hero" />}
-        {theme === "static" && <SignalStaticStage game={game} reducedMotion={prefersReduced} variant="hero" />}
+      {/* HERO */}
+      <section className="home-hero">
+        <div className="home-hero__glow" aria-hidden="true" />
+        <div className="landing-container">
+          <div className="home-hero__inner">
+            <motion.div
+              className="hero-eyebrow"
+              initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: EASE }}
+            >
+              <span className="hero-eyebrow__dot" aria-hidden="true" />
+              <span>Base Sepolia · Ethereum Sepolia · Unichain Sepolia</span>
+            </motion.div>
 
-        <div className="hero-cinema__grad-left" aria-hidden="true" />
-        <div className="hero-cinema__grad-bottom" aria-hidden="true" />
-        <div className="hero-cinema__grad-top" aria-hidden="true" />
-
-        <div className="landing-container hero-minimal__inner">
-          <div className="hero-minimal__copy">
-            <h1 className="hero-headline hero-headline--minimal">
-              <motion.span
-                className="hero-headline__line"
-                initial={prefersReduced ? false : { opacity: 0, y: 26 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, ease: EASE, delay: 0.05 }}
-              >
-                Guess the chain.
-              </motion.span>
-              <motion.span
-                className="hero-headline__accent serif-accent"
-                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, ease: EASE, delay: 0.16 }}
-              >
-                Stay invisible.
-              </motion.span>
-            </h1>
+            <motion.h1
+              className="hero-headline"
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: EASE, delay: 0.06 }}
+            >
+              <span className="hero-headline__line">Guess the chain.</span>
+              <span className="hero-headline__accent">Stay invisible.</span>
+            </motion.h1>
 
             <motion.p
+              className="hero-subline"
               initial={prefersReduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: EASE, delay: 0.26 }}
-              className="hero-subline"
+              transition={{ duration: 0.5, ease: EASE, delay: 0.12 }}
             >
               Anonymous cross-chain treasure hunt with Semaphore v4 and Reactive Network.
             </motion.p>
 
             <motion.div
+              className="hero-ctas"
               initial={prefersReduced ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: EASE, delay: 0.34 }}
-              className="hero-ctas"
+              transition={{ duration: 0.5, ease: EASE, delay: 0.18 }}
             >
-              <Link to="/play" className="btn btn--primary btn--lg" data-magnetic="true">
-                Play <ArrowRight size={16} />
+              <Link to="/play" className="btn btn--primary btn--lg">
+                Play <ArrowRight size={16} strokeWidth={1.75} />
               </Link>
-              <Link to="/docs" className="btn btn--outline btn--lg" data-magnetic="true">
-                <BookOpen size={15} /> Read docs
+              <Link to="/docs" className="btn btn--secondary btn--lg">
+                <BookOpen size={16} strokeWidth={1.75} /> Read docs
               </Link>
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* COMPACT LIVE STATS ROW (real hook values only) */}
+      {/* LIVE STATS STRIP */}
       <LiveStatsStrip round={game.round} mode={game.mode} />
 
-      {/* 3 QUIET ICON TILES → /docs/how-it-works */}
+      {/* THREE STEP TILES */}
       <section className="home-tiles-section" aria-label="How it works">
         <div className="landing-container">
           <div className="home-tiles-grid">
             {QUICK_STEPS.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <Link
-                  key={item.label}
-                  to="/docs/how-it-works"
-                  className="home-tile hud"
-                  data-magnetic="true"
-                >
-                  <div className="home-tile__left">
-                    <span className="home-tile__icon">
-                      <Icon size={18} strokeWidth={1.7} />
+                <Link key={item.label} to={item.to} className="home-tile">
+                  <div className="home-tile__top">
+                    <span className="home-tile__icon" aria-hidden="true">
+                      <Icon size={20} strokeWidth={1.75} />
                     </span>
                     <span className="home-tile__num mono">0{idx + 1}</span>
-                    <span className="home-tile__label">{item.label}</span>
                   </div>
-                  <ArrowRight size={15} className="home-tile__arrow" />
+                  <div className="home-tile__body">
+                    <span className="home-tile__label">{item.label}</span>
+                    <p className="home-tile__desc">{item.desc}</p>
+                  </div>
+                  <span className="home-tile__foot">
+                    How it works <ArrowRight size={16} strokeWidth={1.75} />
+                  </span>
                 </Link>
               );
             })}

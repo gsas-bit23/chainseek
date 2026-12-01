@@ -14,10 +14,10 @@ export const PageTransition: React.FC<PageTransitionProps> = ({ children, classN
   return (
     <motion.div
       className={className}
-      initial={prefersReduced ? { opacity: 0.99 } : { opacity: 0, y: 12 }}
+      initial={prefersReduced ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={prefersReduced ? { opacity: 0.99 } : { opacity: 0, y: -8 }}
-      transition={{ duration: prefersReduced ? 0.01 : 0.24, ease: EASE }}
+      exit={prefersReduced ? undefined : { opacity: 0 }}
+      transition={{ duration: prefersReduced ? 0.01 : 0.22, ease: EASE }}
     >
       {children}
     </motion.div>

@@ -9,6 +9,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/geist-mono": "^5.3.0",
+    "@fontsource/inter": "^5.3.0",
+    "@fontsource/inter-tight": "^5.3.0",
     "@semaphore-protocol/group": "^4.13.0",
     "@semaphore-protocol/identity": "^4.13.0",
     "@semaphore-protocol/proof": "^4.13.0",

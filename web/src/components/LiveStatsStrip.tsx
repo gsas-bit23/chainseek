@@ -57,9 +57,9 @@ export const LiveStatsStrip: React.FC<LiveStatsStripProps> = ({ round, mode }) =
         >
           {cells.map((cell) => (
             <div key={cell.label} className="live-stats__cell">
-              <span className="live-stats__label mono">{cell.label}</span>
+              <span className="live-stats__label">{cell.label}</span>
               <strong
-                className={`live-stats__value ${
+                className={`live-stats__value mono ${
                   cell.accent ? `live-stats__value--${cell.accent}` : ""
                 }`}
               >

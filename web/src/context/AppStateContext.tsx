@@ -1,38 +1,34 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useChainSeekGame } from "../hooks/useChainSeekGame";
-import { THEME_LIST, type ChainSeekGameController, type ThemeId } from "../types/theme";
+import type { ChainSeekGameController, ThemeId } from "../types/theme";
 
 const THEME_STORAGE_KEY = "chainseek_theme";
 
 function normalizeTheme(raw: string | null | undefined): ThemeId | null {
   if (!raw) return null;
   const v = raw.trim().toLowerCase();
-  if (v === "sonar" || v === "sonar-abyss" || v === "sonar_abyss") return "sonar";
-  if (v === "heist" || v === "paper-heist" || v === "paper_heist") return "heist";
-  if (v === "static" || v === "signal-static" || v === "signal_static") return "static";
+  if (v === "dark" || v === "light") return v;
   return null;
 }
 
 function getInitialTheme(): ThemeId {
-  if (typeof window === "undefined") return "sonar";
+  if (typeof window === "undefined") return "dark";
   try {
     const params = new URLSearchParams(window.location.search);
     const fromQuery = normalizeTheme(params.get("theme"));
     if (fromQuery) return fromQuery;
 
-    const fromStorage =
-      normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY)) ||
-      normalizeTheme(localStorage.getItem("theme"));
+    const fromStorage = normalizeTheme(localStorage.getItem(THEME_STORAGE_KEY));
     if (fromStorage) return fromStorage;
   } catch {}
-  return "sonar";
+  return "dark";
 }
 
 interface AppStateContextValue {
   game: ChainSeekGameController;
   theme: ThemeId;
   setTheme: (next: ThemeId) => void;
-  cycleTheme: () => void;
+  toggleTheme: () => void;
 }
 
 const AppStateContext = createContext<AppStateContextValue | null>(null);
@@ -49,10 +45,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {}
   }, []);
 
-  const cycleTheme = useCallback(() => {
+  const toggleTheme = useCallback(() => {
     setThemeState((prev) => {
-      const idx = THEME_LIST.findIndex((t) => t.id === prev);
-      const next = THEME_LIST[(idx + 1) % THEME_LIST.length].id;
+      const next: ThemeId = prev === "dark" ? "light" : "dark";
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next);
       } catch {}
@@ -63,10 +58,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     document.body.setAttribute("data-theme", theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute("content", theme === "dark" ? "#09090B" : "#FAFAFA");
+    }
   }, [theme]);
 
   return (
-    <AppStateContext.Provider value={{ game, theme, setTheme, cycleTheme }}>
+    <AppStateContext.Provider value={{ game, theme, setTheme, toggleTheme }}>
       {children}
     </AppStateContext.Provider>
   );
