@@ -1,15 +1,25 @@
 #!/usr/bin/env node
 /**
- * Bridges <= 0.05 Base Sepolia ETH to Ethereum Sepolia via official Relay Testnets API
+ * Bridges <= 0.05 Base Sepolia ETH to a supported testnet via the Relay Testnets API
  * (https://api.testnets.relay.link/quote/v2 -> RelayDepository 0x5feab8db4534f9f7e2669bb260c57a01ad1c12e3).
+ *
+ *   node scripts/bridge-relay-sepolia.mjs 0.05                 # -> Ethereum Sepolia (11155111, default)
+ *   node scripts/bridge-relay-sepolia.mjs 0.03 --to 1301       # -> Unichain Sepolia (1301)
+ *
+ * Safety: amount capped at 0.05 ETH and the quoted deposit target must be the verified RelayDepository.
  */
 import { readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, http, parseEther, formatEther } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { baseSepolia, sepolia } from "viem/chains";
+import { baseSepolia, sepolia, unichainSepolia } from "viem/chains";
 
 const EXPECTED_DEPOSITORY = "0x5feab8db4534f9f7e2669bb260c57a01ad1c12e3";
 const MAX_BRIDGE_WEI = parseEther("0.05");
+
+const DESTINATIONS = {
+  11155111: { chain: sepolia, name: "Ethereum Sepolia", rpc: "https://ethereum-sepolia-rpc.publicnode.com", explorer: "https://sepolia.etherscan.io" },
+  1301: { chain: unichainSepolia, name: "Unichain Sepolia", rpc: "https://sepolia.unichain.org", explorer: "https://sepolia.uniscan.xyz" },
+};
 
 function loadPrivateKey() {
   if (process.env.PRIVATE_KEY) return process.env.PRIVATE_KEY.trim();
@@ -21,7 +31,12 @@ function loadPrivateKey() {
 }
 
 async function main() {
-  const amountStr = process.argv[2] || "0.05";
+  const args = process.argv.slice(2);
+  const toIdx = args.indexOf("--to");
+  const destChainId = toIdx >= 0 ? Number(args[toIdx + 1]) : 11155111;
+  const dest = DESTINATIONS[destChainId];
+  if (!dest) throw new Error(`Unsupported destination ${destChainId}. Supported: ${Object.keys(DESTINATIONS).join(", ")}`);
+  const amountStr = args.find((a, i) => !a.startsWith("--") && (toIdx < 0 || i !== toIdx + 1)) || "0.05";
   const amountWei = parseEther(amountStr);
   if (amountWei <= 0n || amountWei > MAX_BRIDGE_WEI) {
     throw new Error("Bridge amount must be > 0 and <= 0.05 ETH.");
@@ -30,12 +45,9 @@ async function main() {
   const account = privateKeyToAccount(loadPrivateKey());
   const basePub = createPublicClient({ chain: baseSepolia, transport: http("https://sepolia.base.org") });
   const baseWal = createWalletClient({ account, chain: baseSepolia, transport: http("https://sepolia.base.org") });
-  const ethPub = createPublicClient({
-    chain: sepolia,
-    transport: http("https://ethereum-sepolia-rpc.publicnode.com"),
-  });
+  const destPub = createPublicClient({ chain: dest.chain, transport: http(dest.rpc) });
 
-  console.log(`Requesting Relay testnet quote for ${amountStr} Base Sepolia ETH -> Ethereum Sepolia...`);
+  console.log(`Requesting Relay testnet quote for ${amountStr} Base Sepolia ETH -> ${dest.name} (${destChainId})...`);
   const quoteRes = await fetch("https://api.testnets.relay.link/quote/v2", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -43,7 +55,7 @@ async function main() {
       user: account.address,
       recipient: account.address,
       originChainId: 84532,
-      destinationChainId: 11155111,
+      destinationChainId: destChainId,
       originCurrency: "0x0000000000000000000000000000000000000000",
       destinationCurrency: "0x0000000000000000000000000000000000000000",
       amount: amountWei.toString(),
@@ -73,17 +85,17 @@ async function main() {
   });
   console.log(`Source tx (Base Sepolia): https://sepolia.basescan.org/tx/${srcHash}`);
   await basePub.waitForTransactionReceipt({ hash: srcHash });
-  console.log("Source tx confirmed! Waiting for Relay fill on Ethereum Sepolia...");
+  console.log(`Source tx confirmed! Waiting for Relay fill on ${dest.name}...`);
 
   const checkUrl = `https://api.testnets.relay.link${txItem.check.endpoint}`;
   let destHash = null;
-  for (let i = 0; i < 45; i++) {
+  for (let i = 0; i < 90; i++) {
     const stRes = await fetch(checkUrl);
     const st = await stRes.json();
     if (st.status === "success") {
       destHash = st.txHashes?.[0] || null;
       console.log(`Relay bridge FILLED! Status: ${st.status}`);
-      if (destHash) console.log(`Destination tx (Eth Sepolia): https://sepolia.etherscan.io/tx/${destHash}`);
+      if (destHash) console.log(`Destination tx (${dest.name}): ${dest.explorer}/tx/${destHash}`);
       break;
     }
     if (st.status === "failure" || st.status === "refund") {
@@ -92,9 +104,10 @@ async function main() {
     await new Promise((r) => setTimeout(r, 2000));
   }
 
-  const ethBal = await ethPub.getBalance({ address: account.address });
+  if (!destHash) console.log("Fill not confirmed within the polling window; check the Relay status endpoint later.");
+  const destBal = await destPub.getBalance({ address: account.address });
   const baseBal = await basePub.getBalance({ address: account.address });
-  console.log(`Updated balances -> Base Sepolia: ${formatEther(baseBal)} ETH | Eth Sepolia: ${formatEther(ethBal)} ETH`);
+  console.log(`Updated balances -> Base Sepolia: ${formatEther(baseBal)} ETH | ${dest.name}: ${formatEther(destBal)} ETH`);
 }
 
 main().catch((err) => {

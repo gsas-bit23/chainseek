@@ -84,7 +84,7 @@ export const DocsLayout: React.FC = () => {
                   Open Play Arena <ArrowRight size={13} />
                 </Link>
                 <Link to="/proof" className="docs-sidebar__quick-link" data-magnetic="true">
-                  Round #2 Proof <ArrowRight size={13} />
+                  Latest Round Proof <ArrowRight size={13} />
                 </Link>
                 <a
                   href="https://github.com/gsas-bit23/chainseek"

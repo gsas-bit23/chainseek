@@ -5,6 +5,7 @@ import {
   DEPLOYED,
   PROOF_OF_LOOP,
   REACTIVE_SYSTEM_CONTRACT,
+  RELAYER,
   SEMAPHORE_V4_BASE_SEPOLIA,
   TARGET_CHAINS,
 } from "../../config/chains";
@@ -49,7 +50,27 @@ const DEPLOYED_ROWS = [
     txUrl: "https://sepolia.etherscan.io/tx/0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
   },
   {
-    role: "Deployed Vault [2]",
+    role: "Destination [3]",
+    network: "Unichain Sepolia (1301)",
+    contract: "TreasureVault [3]",
+    address: DEPLOYED.vaultUnichain,
+    addressUrl: `https://sepolia.uniscan.xyz/address/${DEPLOYED.vaultUnichain}`,
+    txLabel: "Deploy",
+    txUrl: "https://sepolia.uniscan.xyz/tx/0xa90bedf45f4b9b56674bf89c2fef0af74de423fb213713ca098a1f4ca1064603",
+    extraTxLabel: "addDestination",
+    extraTxUrl: "https://lasna.reactscan.net/tx/0x6a3c43409cf1f0158a9230e06c437c804ff5c839c70c935f9d99854ff537be64",
+  },
+  {
+    role: "Gasless Relayer (EOA)",
+    network: "Base Sepolia (84532)",
+    contract: "POST /api/relay",
+    address: RELAYER.address,
+    addressUrl: `https://sepolia.basescan.org/address/${RELAYER.address}`,
+    txLabel: "Funding",
+    txUrl: "https://sepolia.basescan.org/tx/0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
+  },
+  {
+    role: "Legacy slot [2] (not a bet target)",
     network: "Reactive Lasna (5318007)",
     contract: "TreasureVault [2]",
     address: DEPLOYED.vaultLasna,
@@ -79,6 +100,12 @@ const CANONICAL_INFRA = [
     url: `https://sepolia.etherscan.io/address/${TARGET_CHAINS[1].callbackProxy}`,
   },
   {
+    role: "Reactive Callback Proxy",
+    network: "Unichain Sepolia (1301)",
+    address: TARGET_CHAINS[3].callbackProxy,
+    url: `https://sepolia.uniscan.xyz/address/${TARGET_CHAINS[3].callbackProxy}`,
+  },
+  {
     role: "Semaphore v4 (Semaphore)",
     network: "Base Sepolia (84532)",
     address: SEMAPHORE_V4_BASE_SEPOLIA,
@@ -98,14 +125,30 @@ const CANONICAL_INFRA = [
   },
 ];
 
+const FromCell: React.FC<{ from: string }> = ({ from }) => (
+  <span title={from}>
+    {from.slice(0, 6)}…{from.slice(-4)}
+    {from.toLowerCase() === RELAYER.address.toLowerCase() && <span className="from-tag"> relayer</span>}
+  </span>
+);
+
 export const DocsContractsPage: React.FC = () => {
   return (
     <div className="docs-prose">
       <div className="docs-kicker mono">On-Chain Reference</div>
       <h1 className="docs-title">Contracts &amp; Proof of Loop</h1>
       <p className="docs-lead">
-        All live testnet contract addresses deployed on <code>2026-11-30T04:14:05Z</code> plus the complete verified
-        Round #2 end-to-end transaction trace.
+        Live testnet contracts (core deploy <code>2026-11-30T04:14:05Z</code>; Unichain Sepolia vault added later with{" "}
+        <code>addDestination</code>; <code>defaultNumChains</code> set to 4 in{" "}
+        <a
+          href="https://sepolia.basescan.org/tx/0x597e781d7e287858dea386b1a2c41f4352cc789230ccf50dffc6db2f95722713"
+          target="_blank"
+          rel="noreferrer"
+          className="docs-ext-link mono"
+        >
+          0x597e781d…2713 <ExternalLink size={11} />
+        </a>
+        ) and the full trace of the latest live round, Round #{PROOF_OF_LOOP.roundId}.
       </p>
 
       <h2>Live Testnet Contracts</h2>
@@ -178,7 +221,7 @@ export const DocsContractsPage: React.FC = () => {
         </table>
       </div>
 
-      <h2>Proof of Loop — Live Round #2</h2>
+      <h2>Proof of Loop — Live Round #{PROOF_OF_LOOP.roundId}</h2>
       <p>
         Completed on <code>{PROOF_OF_LOOP.completedAt}</code> with full Semaphore v4 Groth16 verification on Base
         Sepolia. From <code>closeRound</code> emitting <code>RoundClosed</code> to Reactive Lasna executing{" "}
@@ -194,7 +237,7 @@ export const DocsContractsPage: React.FC = () => {
           <a href={PROOF_OF_LOOP.treasureStealthUrl} target="_blank" rel="noreferrer" className="docs-ext-link mono">
             {PROOF_OF_LOOP.treasureStealth} <ExternalLink size={11} />
           </a>{" "}
-          (<code>{PROOF_OF_LOOP.stealthBountyETH} ETH</code> beacon landed)
+          ({PROOF_OF_LOOP.beaconNote})
         </li>
         <li>
           <strong>Winner payout:</strong> <code>+{PROOF_OF_LOOP.payoutReceivedETH} ETH</code> paid to a fresh unlinkable
@@ -202,7 +245,9 @@ export const DocsContractsPage: React.FC = () => {
         </li>
       </ul>
 
-      <h3>4 Distinct Unlinkable Winner Wallets</h3>
+      {PROOF_OF_LOOP.fromCaption && <p className="docs-callout">{PROOF_OF_LOOP.fromCaption}</p>}
+
+      <h3>Distinct Unlinkable Winner Wallets</h3>
       <div className="docs-table-wrap">
         <table className="docs-table">
           <thead>
@@ -235,7 +280,7 @@ export const DocsContractsPage: React.FC = () => {
         </table>
       </div>
 
-      <h3>Full Round #2 Transaction Table</h3>
+      <h3>Full Round #{PROOF_OF_LOOP.roundId} Transaction Table</h3>
       <div className="docs-table-wrap">
         <table className="tx-table">
           <thead>
@@ -244,6 +289,7 @@ export const DocsContractsPage: React.FC = () => {
               <th>Action</th>
               <th>Network</th>
               <th>Transaction Hash</th>
+              <th>From</th>
               <th>Notes</th>
             </tr>
           </thead>
@@ -262,6 +308,7 @@ export const DocsContractsPage: React.FC = () => {
                     {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={11} />
                   </a>
                 </td>
+                <td className="mono">{tx.from ? <FromCell from={tx.from} /> : "—"}</td>
                 <td className="tx-note">{tx.note}</td>
               </tr>
             ))}

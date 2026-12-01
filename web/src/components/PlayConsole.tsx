@@ -13,7 +13,7 @@ import {
   Unlock,
   Wallet,
 } from "lucide-react";
-import { TARGET_CHAINS } from "../config/chains";
+import { PLAYABLE_CHAINS, RELAYER, TARGET_CHAINS } from "../config/chains";
 import type { ChainSeekGameController, ThemeId } from "../types/theme";
 
 interface PlayConsoleProps {
@@ -165,7 +165,7 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
 
           <label className="field-label mono">Target chain</label>
           <div className="chain-select-grid">
-            {TARGET_CHAINS.map((c) => {
+            {PLAYABLE_CHAINS.map((c) => {
               const active = game.selectedChain === c.idx;
               const isWinner = round.winningChainIdx === c.idx;
               return (
@@ -211,6 +211,41 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
               Fresh
             </motion.button>
           </div>
+
+          {game.mode === "live" && (
+            <div className="send-via" role="radiogroup" aria-label="How to send bet, reveal and claim" data-testid="send-via">
+              <label className={`send-via__opt mono ${game.sendVia === "relayer" ? "is-active" : ""}`}>
+                <input
+                  type="radio"
+                  name="send-via"
+                  value="relayer"
+                  checked={game.sendVia === "relayer"}
+                  onChange={() => game.setSendVia("relayer")}
+                />
+                Send privately via relayer
+              </label>
+              <label className={`send-via__opt mono ${game.sendVia === "wallet" ? "is-active" : ""}`}>
+                <input
+                  type="radio"
+                  name="send-via"
+                  value="wallet"
+                  checked={game.sendVia === "wallet"}
+                  onChange={() => game.setSendVia("wallet")}
+                />
+                Own wallet
+              </label>
+              <p className="send-via__note muted-note" data-testid="relayer-note">
+                {game.sendVia === "relayer" ? (
+                  <>
+                    Free relayer <span className="mono">{RELAYER.address.slice(0, 6)}…{RELAYER.address.slice(-4)}</span> pays gas
+                    for bet, reveal &amp; claim, so they never touch your joining wallet. Your join deposit stays public.
+                  </>
+                ) : (
+                  <>Your connected wallet sends and pays gas. Use a fresh wallet, not the one that joined.</>
+                )}
+              </p>
+            </div>
+          )}
 
           <motion.button
             type="button"
@@ -271,6 +306,13 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             <span className="muted-note mono">{game.savedBets.length} saved</span>
           </div>
 
+          {round.winningChainIdx !== null && TARGET_CHAINS[round.winningChainIdx] && !TARGET_CHAINS[round.winningChainIdx].bettable && (
+            <p className="muted-note" data-testid="legacy-slot-note">
+              This round landed on the legacy Reactive Lasna slot [{round.winningChainIdx}], which nobody can bet on. No
+              winner; the pot rolls over to the next round.
+            </p>
+          )}
+
           <div className="action-bar">
             {round.state === "Open" ? (
               <motion.button
@@ -314,34 +356,51 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             <p className="empty-receipt-note">No local bet receipts yet.</p>
           ) : (
             <div className="receipt-list">
-              {game.savedBets.slice(0, 4).map((b, idx) => {
-                const isCurrentRound = b.roundId === round.roundId;
+              {game.savedBets.slice(0, 4).map((b) => {
+                const isCurrentRound = game.isBetForCurrentRound(b);
                 const isWin = isCurrentRound && round.winningChainIdx === b.chainIdx;
+                const claimed = !!b.claimedAt;
+                const revealed = !!b.revealedAt;
+                const revealLocked = claimed || (game.mode === "live" && revealed);
                 return (
-                  <div className="receipt-item" key={`${b.roundId}-${idx}`}>
+                  <div className="receipt-item" key={b.id} data-receipt-mode={b.mode}>
                     <div>
                       <strong>
                         #{b.roundId} · {TARGET_CHAINS[b.chainIdx]?.shortName}
+                        {game.mode === "sandbox" && !isCurrentRound && (
+                          <span className="muted-note"> · past session</span>
+                        )}
                       </strong>
                       <div className="mono muted-note">
                         {b.recipient.slice(0, 8)}…{b.recipient.slice(-6)}
                       </div>
                     </div>
                     <div className="receipt-item__actions">
-                      <motion.button
-                        type="button"
-                        className={`btn btn--sm ${isWin ? "btn--gold" : "btn--ghost"}`}
-                        disabled={!isCurrentRound || (round.state !== "Settled" && round.state !== "Finalized")}
-                        onClick={() => void game.handleRevealAndClaim(b)}
-                        whileTap={{ scale: 0.96 }}
-                        data-magnetic="true"
-                      >
-                        {isWin ? "Reveal & Claim" : round.state === "Open" ? "Waiting" : "Keep Hidden"}
-                      </motion.button>
-                      {game.mode === "live" && isWin && round.state === "Finalized" && (
+                      {revealLocked ? (
+                        <span className="status-chip status-chip--ok mono" data-testid="receipt-claimed">
+                          {claimed ? "Claimed" : "Revealed"}
+                        </span>
+                      ) : (
+                        <motion.button
+                          type="button"
+                          className={`btn btn--sm ${isWin ? "btn--gold" : "btn--ghost"}`}
+                          disabled={
+                            !!game.busy ||
+                            !isCurrentRound ||
+                            (round.state !== "Settled" && round.state !== "Finalized")
+                          }
+                          onClick={() => void game.handleRevealAndClaim(b)}
+                          whileTap={{ scale: 0.96 }}
+                          data-magnetic="true"
+                        >
+                          {isWin ? "Reveal & Claim" : round.state === "Open" ? "Waiting" : "Keep Hidden"}
+                        </motion.button>
+                      )}
+                      {game.mode === "live" && isWin && !claimed && round.state === "Finalized" && (
                         <motion.button
                           type="button"
                           className="btn btn--sm btn--primary"
+                          disabled={!!game.busy}
                           onClick={() => void game.handleClaimPayout(b)}
                           whileTap={{ scale: 0.96 }}
                           data-magnetic="true"

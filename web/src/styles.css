@@ -1133,7 +1133,7 @@ input {
 .territory-grid {
   margin-top: clamp(2.75rem, 5vw, 4rem);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 22px;
 }
 
@@ -2119,6 +2119,16 @@ input {
   border-color: rgba(16, 185, 129, 0.4);
 }
 
+.net-badge--11155111 {
+  color: #d8b4fe;
+  border-color: rgba(192, 132, 252, 0.4);
+}
+
+.net-badge--1301 {
+  color: #f9a8d4;
+  border-color: rgba(244, 114, 182, 0.4);
+}
+
 .tx-link {
   display: inline-flex;
   align-items: center;
@@ -2316,7 +2326,7 @@ input {
 .chain-teaser-grid {
   margin-top: clamp(2rem, 3.8vw, 3rem);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 18px;
 }
 
@@ -3566,4 +3576,44 @@ input {
   .ticker-track {
     animation: none !important;
   }
+}
+
+/* Relayer / own-wallet send toggle (live mode) */
+.send-via {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  align-items: center;
+  margin: 0.35rem 0 0.7rem;
+}
+.send-via__opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+  opacity: 0.72;
+  cursor: pointer;
+}
+.send-via__opt.is-active {
+  opacity: 1;
+}
+.send-via__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.from-tag {
+  font-size: 0.68em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  color: var(--accent, #22d3ee);
+}
+.proof-caption {
+  margin: 0 0 0.9rem;
+  font-size: 0.76rem;
+  opacity: 0.85;
 }

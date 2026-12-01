@@ -53,7 +53,7 @@ export const DocsOverviewPage: React.FC = () => {
           Try the Play Arena <ArrowRight size={15} />
         </Link>
         <Link to="/proof" className="btn btn--outline" data-magnetic="true">
-          <ShieldCheck size={15} /> Inspect Round #2 Proof
+          <ShieldCheck size={15} /> Inspect the latest live round
         </Link>
       </div>
 

@@ -30,13 +30,19 @@ export const DOC_SECTIONS: DocSectionMeta[] = [
     path: "/docs/chains",
     title: "Chains & Roles",
     shortTitle: "Chains",
-    summary: "Base Sepolia, Ethereum Sepolia, and Reactive Lasna oracle roles and explorers.",
+    summary: "Base Sepolia, Ethereum Sepolia, Unichain Sepolia, and the Reactive Lasna oracle: roles and explorers.",
   },
   {
     path: "/docs/contracts",
     title: "Contracts & Proof of Loop",
     shortTitle: "Contracts",
-    summary: "Live testnet addresses, canonical infra, and the full Round #2 transaction trace.",
+    summary: "Live testnet addresses, canonical infra, the relayer, and the latest live round's full trace.",
+  },
+  {
+    path: "/docs/mainnet",
+    title: "Mainnet Roadmap",
+    shortTitle: "Mainnet",
+    summary: "A plan, not a live product: phases, possible Reactive mainnet destinations, hardening, and risks.",
   },
   {
     path: "/docs/faq",

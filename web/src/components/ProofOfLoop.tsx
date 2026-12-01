@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink } from "lucide-react";
-import { PROOF_OF_LOOP } from "../config/chains";
+import { PROOF_OF_LOOP, RELAYER } from "../config/chains";
 import type { ThemeId } from "../types/theme";
 
 interface ProofOfLoopProps {
@@ -16,7 +16,7 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
           <div>
             <h1 className="page-top-bar__title">Proof</h1>
             <p className="page-top-bar__sub">
-              Live Round #{PROOF_OF_LOOP.roundId} — every hop on-chain.
+              Live Round #{PROOF_OF_LOOP.roundId}: every hop on-chain.
             </p>
           </div>
           <Link to="/docs/contracts" className="btn btn--outline btn--sm" data-magnetic="true">
@@ -54,7 +54,13 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
             </div>
           </div>
 
-          {/* Compact Tx Hash Table (all 12 verified Round #2 txs) */}
+          {PROOF_OF_LOOP.fromCaption && (
+            <p className="proof-caption mono" data-testid="from-caption">
+              {PROOF_OF_LOOP.fromCaption}
+            </p>
+          )}
+
+          {/* Compact Tx Hash Table (latest live round) */}
           <div className="tx-table-wrap">
             <table className="tx-table">
               <thead>
@@ -63,6 +69,7 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
                   <th>Action</th>
                   <th>Network</th>
                   <th>Transaction</th>
+                  <th>From</th>
                 </tr>
               </thead>
               <tbody>
@@ -79,6 +86,18 @@ export const ProofOfLoop: React.FC<ProofOfLoopProps> = ({ theme }) => {
                       <a href={tx.url} target="_blank" rel="noreferrer" className="tx-link" data-magnetic="true">
                         {tx.hash.slice(0, 12)}…{tx.hash.slice(-8)} <ExternalLink size={11} />
                       </a>
+                    </td>
+                    <td className="mono" data-testid="tx-from">
+                      {tx.from ? (
+                        <span title={tx.from}>
+                          {tx.from.slice(0, 6)}…{tx.from.slice(-4)}
+                          {tx.from.toLowerCase() === RELAYER.address.toLowerCase() && (
+                            <span className="from-tag"> relayer</span>
+                          )}
+                        </span>
+                      ) : (
+                        "Reactive"
+                      )}
                     </td>
                   </tr>
                 ))}

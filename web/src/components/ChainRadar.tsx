@@ -1,5 +1,5 @@
 import React from "react";
-import { TARGET_CHAINS, type TargetChainInfo } from "../config/chains";
+import { PLAYABLE_CHAINS, TARGET_CHAINS, type TargetChainInfo } from "../config/chains";
 
 interface ChainRadarProps {
   roundState: "Open" | "Closed" | "Settled" | "Finalized";
@@ -65,7 +65,7 @@ export const ChainRadar: React.FC<ChainRadarProps> = ({
         )}
 
         {/* Callback beams from Reactive Lasna hub to destination chains */}
-        {TARGET_CHAINS.map((c) => {
+        {PLAYABLE_CHAINS.map((c) => {
           const { x, y } = getCoords(c);
           const isWinner = winningChainIdx === c.idx;
           return (
@@ -94,7 +94,7 @@ export const ChainRadar: React.FC<ChainRadarProps> = ({
         </g>
 
         {/* Destination Chain Nodes */}
-        {TARGET_CHAINS.map((c) => {
+        {PLAYABLE_CHAINS.map((c) => {
           const { x, y } = getCoords(c);
           const isSelected = selectedChainIdx === c.idx;
           const isWinner = winningChainIdx === c.idx;

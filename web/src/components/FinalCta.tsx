@@ -31,7 +31,7 @@ const COPY: Record<ThemeId, { main: string; accent: string; note: string }> = {
 export const FinalCta: React.FC<FinalCtaProps> = ({
   theme,
   secondaryTo = "/proof",
-  secondaryLabel = "Inspect Round #2",
+  secondaryLabel = "Inspect latest round",
 }) => {
   const c = COPY[theme];
 

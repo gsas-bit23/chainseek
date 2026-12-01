@@ -23,6 +23,7 @@ import { DocsPrivacyPage } from "./pages/docs/DocsPrivacyPage";
 import { DocsChainsPage } from "./pages/docs/DocsChainsPage";
 import { DocsContractsPage } from "./pages/docs/DocsContractsPage";
 import { DocsFaqPage } from "./pages/docs/DocsFaqPage";
+import { DocsMainnetPage } from "./pages/docs/DocsMainnetPage";
 import type { ThemeId } from "./types/theme";
 
 const BRAND_ICON: Record<ThemeId, React.ReactNode> = {
@@ -162,6 +163,7 @@ function AppShell() {
                 <Route path="privacy" element={<DocsPrivacyPage />} />
                 <Route path="chains" element={<DocsChainsPage />} />
                 <Route path="contracts" element={<DocsContractsPage />} />
+                <Route path="mainnet" element={<DocsMainnetPage />} />
                 <Route path="faq" element={<DocsFaqPage />} />
                 <Route path="*" element={<Navigate to="/docs" replace />} />
               </Route>

@@ -69,6 +69,34 @@ export interface VisualPulseState {
   revealSeq: number;
 }
 
+export type GameMode = "sandbox" | "live";
+
+/** How live bet / reveal / claim txs are sent: free gasless relayer (default) or the connected wallet. */
+export type SendVia = "relayer" | "wallet";
+
+/**
+ * A sealed-bet receipt persisted in localStorage, scoped to the mode + contract it was created for
+ * so sandbox receipts never surface as live receipts (and vice versa).
+ */
+export interface StoredBetReceipt extends SealedBetReceipt {
+  id: string;
+  mode: GameMode;
+  /** Lower-cased ChainSeekGame address the bet belongs to. */
+  gameAddress: string;
+  /** Sandbox rounds restart at #1 every session, so sandbox receipts are also bound to a session nonce. */
+  sandboxSession?: string;
+  createdAt: number;
+  /** Live bet tx + sender (the relayer address when sent gaslessly). */
+  betTx?: string;
+  betFrom?: string;
+  revealedAt?: number;
+  revealTx?: string;
+  revealFrom?: string;
+  claimedAt?: number;
+  claimTx?: string;
+  claimFrom?: string;
+}
+
 export interface ChainSeekGameController {
   mode: "sandbox" | "live";
   setMode: (m: "sandbox" | "live") => void;
@@ -92,12 +120,16 @@ export interface ChainSeekGameController {
   busy: string | null;
   error: string | null;
   clearError: () => void;
-  savedBets: SealedBetReceipt[];
-  latestBet: SealedBetReceipt | null;
+  /** Receipts for the current mode + contract only. */
+  savedBets: StoredBetReceipt[];
+  latestBet: StoredBetReceipt | null;
+  isBetForCurrentRound: (bet: StoredBetReceipt) => boolean;
+  sendVia: SendVia;
+  setSendVia: (v: SendVia) => void;
   handleGenerateAndSubmitBet: () => Promise<void>;
   handleSimulateCloseAndReact: () => Promise<void>;
-  handleRevealAndClaim: (bet: SealedBetReceipt) => Promise<void>;
-  handleClaimPayout: (bet: SealedBetReceipt) => Promise<void>;
+  handleRevealAndClaim: (bet: StoredBetReceipt) => Promise<void>;
+  handleClaimPayout: (bet: StoredBetReceipt) => Promise<void>;
   handleStartNewSandboxRound: () => void;
   logs: ActivityEntry[];
   pulses: VisualPulseState;

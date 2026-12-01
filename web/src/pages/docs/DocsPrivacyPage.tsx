@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
+import { RELAYER } from "../../config/chains";
 
 export const DocsPrivacyPage: React.FC = () => {
   return (
@@ -48,7 +49,7 @@ export const DocsPrivacyPage: React.FC = () => {
               <td>
                 <strong>Bet</strong> (<code>submitSealedBet</code>)
               </td>
-              <td>Any relayer wallet, Groth16 proof, nullifier, 248-bit sealed hash</td>
+              <td>Relayer wallet (free ChainSeek relayer by default), Groth16 proof, nullifier, 248-bit sealed hash</td>
               <td>Which depositor placed the bet, chain pick, recipient</td>
             </tr>
             <tr>
@@ -56,7 +57,7 @@ export const DocsPrivacyPage: React.FC = () => {
               <td>
                 <strong>Reveal</strong> (<code>revealWinningBet</code>)
               </td>
-              <td>Any revealer wallet, winning <code>chainIdx</code>, salt, recipient</td>
+              <td>Relayer (or any fresh wallet), winning <code>chainIdx</code>, salt, recipient</td>
               <td>Which depositor or identity owns the bet</td>
             </tr>
             <tr>
@@ -64,12 +65,33 @@ export const DocsPrivacyPage: React.FC = () => {
               <td>
                 <strong>Claim</strong> (<code>claimPayout</code>)
               </td>
-              <td>Fresh payout recipient receives equal ETH share</td>
+              <td>Relayer (or anyone) sends it; fresh payout recipient receives equal ETH share</td>
               <td>No link back to the depositor wallet</td>
             </tr>
           </tbody>
         </table>
       </div>
+
+      <h2>Free gasless relayer</h2>
+      <p>
+        In Live mode, <strong>Send privately via relayer</strong> is the default. Your browser builds the same proof
+        and arguments as before and POSTs them to <code>/api/relay</code>. A server-side wallet (
+        <span className="mono">{RELAYER.address}</span>) pays the gas and sends <code>submitSealedBet</code>,{" "}
+        <code>revealWinningBet</code>, and <code>claimPayout</code>. On-chain, those three transactions come{" "}
+        <code>from</code> the relayer, not from the wallet that joined, so they are unlinked from your deposit. The
+        contract never checks <code>msg.sender</code> on these calls.
+      </p>
+      <ul>
+        <li>
+          The relayer only accepts those three functions on the live <code>ChainSeekGame</code> on Base Sepolia. It
+          simulates each call first, caps gas, and rate-limits per IP. It never sends <code>joinRound</code>: the
+          deposit has to come from your own wallet.
+        </li>
+        <li>
+          It is free on testnet and run by the ChainSeek demo. It can see your request IP and timing, like any RPC
+          you use. If it is busy or empty, switch to <strong>Own wallet</strong> and send from a fresh address.
+        </li>
+      </ul>
 
       <h2>Key cryptographic primitives</h2>
       <ul>
@@ -111,9 +133,10 @@ export const DocsPrivacyPage: React.FC = () => {
             <code>submitSealedBet</code> can narrow suspects unless players join early and relay later.
           </li>
           <li>
-            <strong>Gas payer metadata:</strong> any third-party relayer can submit <code>submitSealedBet</code>,{" "}
-            <code>revealWinningBet</code>, and <code>claimPayout</code>. Self-submitting from your original deposit EOA
-            voluntarily links those hops.
+            <strong>What the relayer does not hide:</strong> your <code>joinRound</code> deposit stays public (wallet,
+            stake, identity commitment). The relayer removes the gas-payer link for bet, reveal, and claim. It does not
+            remove timing: in a small round, a join followed quickly by a relayed bet can still narrow suspects. Sending
+            from your original deposit wallet with <strong>Own wallet</strong> links those hops yourself.
           </li>
           <li>
             <strong>Randomness bias:</strong> <code>blockhash(targetBlock) ^ roundSalt</code> is transparent and

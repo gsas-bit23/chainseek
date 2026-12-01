@@ -25,6 +25,13 @@ const TEASER_ITEMS = [
     summary: "Hosts TreasureVault [1] across the wire—catching index-1 reactive drops.",
   },
   {
+    index: "03",
+    name: "Unichain Sepolia",
+    chainId: "1301",
+    role: "Cross-Chain Target",
+    summary: "Hosts TreasureVault [3] behind Unichain's Reactive callback proxy.",
+  },
+  {
     index: "ORACLE",
     name: "Reactive Lasna",
     chainId: "5318007",
@@ -37,17 +44,17 @@ const TEASER_ITEMS = [
 const COPY: Record<ThemeId, { eyebrow: string; titleMain: string; titleAccent: string }> = {
   sonar: {
     eyebrow: "The hunting ground",
-    titleMain: "Two trenches.",
+    titleMain: "Three trenches.",
     titleAccent: "One silent oracle.",
   },
   heist: {
     eyebrow: "Target dossiers",
-    titleMain: "Two vaults.",
+    titleMain: "Three vaults.",
     titleAccent: "One unseen dispatcher.",
   },
   static: {
     eyebrow: "Active frequencies",
-    titleMain: "Two channels.",
+    titleMain: "Three channels.",
     titleAccent: "One ghost relay.",
   },
 };

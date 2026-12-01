@@ -1,87 +1,502 @@
 {
-  "completedAt": "2026-11-30T04:27:35.979Z",
-  "zkLevel": "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
-  "roundId": "2",
-  "winningChainIdx": 0,
-  "winningChainName": "Base Sepolia",
-  "winningChainId": 84532,
-  "treasureStealth": "0xca3f4B07f5DA96010BE34f74e06efe4B3A521198",
-  "treasureStealthUrl": "https://sepolia.basescan.org/address/0xca3f4B07f5DA96010BE34f74e06efe4B3A521198",
-  "fullLoopSeconds": 2,
-  "unlinkableWalletsForWinner": {
-    "depositor": "0xE2b39882b20FaA61B333989BA8ce4E4c9669bD5b",
-    "relayer": "0xC24d3f3d0487355eD9f1200d754a127D1Fa2468c",
-    "revealer": "0x1bEf78D84221Ba78A7747773746bdC15F0666F44",
-    "payoutRecipient": "0x83307A185f3e7798B2cAF4F5DE6aec37Aca6BD30",
-    "payoutReceivedETH": "0.001"
-  },
-  "txs": {
-    "openRound": {
-      "hash": "0xd0547a3d73384b78e3c7f2624292fc5f5db27f0760da464d9a7cc433ef9486f8",
-      "url": "https://sepolia.basescan.org/tx/0xd0547a3d73384b78e3c7f2624292fc5f5db27f0760da464d9a7cc433ef9486f8"
-    },
-    "joins": [
-      {
-        "chainIdx": 0,
+  "latestRoundId": "6",
+  "rounds": {
+    "2": {
+      "completedAt": "2026-11-30T04:27:35.979Z",
+      "zkLevel": "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
+      "roundId": "2",
+      "winningChainIdx": 0,
+      "winningChainName": "Base Sepolia",
+      "winningChainId": 84532,
+      "treasureStealth": "0xca3f4B07f5DA96010BE34f74e06efe4B3A521198",
+      "treasureStealthUrl": "https://sepolia.basescan.org/address/0xca3f4B07f5DA96010BE34f74e06efe4B3A521198",
+      "fullLoopSeconds": 2,
+      "unlinkableWalletsForWinner": {
         "depositor": "0xE2b39882b20FaA61B333989BA8ce4E4c9669bD5b",
-        "tx": "0x351cf766d419f45a4fd1b9ecb5b2d7ce8ee4707cb7aa2bfd54f10456cab49db5",
-        "url": "https://sepolia.basescan.org/tx/0x351cf766d419f45a4fd1b9ecb5b2d7ce8ee4707cb7aa2bfd54f10456cab49db5"
-      },
-      {
-        "chainIdx": 1,
-        "depositor": "0xE1b99FdFf1a2f06AF006F43492810f420D525697",
-        "tx": "0x21f0a3f668760015596628e97b90c175b00a60f8e7cd4189226b5112eae6fb65",
-        "url": "https://sepolia.basescan.org/tx/0x21f0a3f668760015596628e97b90c175b00a60f8e7cd4189226b5112eae6fb65"
-      }
-    ],
-    "sealedBets": [
-      {
-        "chainIdx": 0,
         "relayer": "0xC24d3f3d0487355eD9f1200d754a127D1Fa2468c",
-        "proveMs": 491,
-        "gasUsed": "344850",
-        "tx": "0xdf64ba365ff63b8c89beed37097ff7bca721061ce8ecf0e4787eeda85c913762",
-        "url": "https://sepolia.basescan.org/tx/0xdf64ba365ff63b8c89beed37097ff7bca721061ce8ecf0e4787eeda85c913762"
+        "revealer": "0x1bEf78D84221Ba78A7747773746bdC15F0666F44",
+        "payoutRecipient": "0x83307A185f3e7798B2cAF4F5DE6aec37Aca6BD30",
+        "payoutReceivedETH": "0.001"
       },
-      {
-        "chainIdx": 1,
-        "relayer": "0xC24d3f3d0487355eD9f1200d754a127D1Fa2468c",
-        "proveMs": 199,
-        "gasUsed": "327786",
-        "tx": "0xd1ff0f3a687a6d7870875573e05345b368ffb9bf50e1d26b9b9f236bc38328f0",
-        "url": "https://sepolia.basescan.org/tx/0xd1ff0f3a687a6d7870875573e05345b368ffb9bf50e1d26b9b9f236bc38328f0"
+      "txs": {
+        "openRound": {
+          "hash": "0xd0547a3d73384b78e3c7f2624292fc5f5db27f0760da464d9a7cc433ef9486f8",
+          "url": "https://sepolia.basescan.org/tx/0xd0547a3d73384b78e3c7f2624292fc5f5db27f0760da464d9a7cc433ef9486f8"
+        },
+        "joins": [
+          {
+            "chainIdx": 0,
+            "depositor": "0xE2b39882b20FaA61B333989BA8ce4E4c9669bD5b",
+            "tx": "0x351cf766d419f45a4fd1b9ecb5b2d7ce8ee4707cb7aa2bfd54f10456cab49db5",
+            "url": "https://sepolia.basescan.org/tx/0x351cf766d419f45a4fd1b9ecb5b2d7ce8ee4707cb7aa2bfd54f10456cab49db5"
+          },
+          {
+            "chainIdx": 1,
+            "depositor": "0xE1b99FdFf1a2f06AF006F43492810f420D525697",
+            "tx": "0x21f0a3f668760015596628e97b90c175b00a60f8e7cd4189226b5112eae6fb65",
+            "url": "https://sepolia.basescan.org/tx/0x21f0a3f668760015596628e97b90c175b00a60f8e7cd4189226b5112eae6fb65"
+          }
+        ],
+        "sealedBets": [
+          {
+            "chainIdx": 0,
+            "relayer": "0xC24d3f3d0487355eD9f1200d754a127D1Fa2468c",
+            "proveMs": 491,
+            "gasUsed": "344850",
+            "tx": "0xdf64ba365ff63b8c89beed37097ff7bca721061ce8ecf0e4787eeda85c913762",
+            "url": "https://sepolia.basescan.org/tx/0xdf64ba365ff63b8c89beed37097ff7bca721061ce8ecf0e4787eeda85c913762"
+          },
+          {
+            "chainIdx": 1,
+            "relayer": "0xC24d3f3d0487355eD9f1200d754a127D1Fa2468c",
+            "proveMs": 199,
+            "gasUsed": "327786",
+            "tx": "0xd1ff0f3a687a6d7870875573e05345b368ffb9bf50e1d26b9b9f236bc38328f0",
+            "url": "https://sepolia.basescan.org/tx/0xd1ff0f3a687a6d7870875573e05345b368ffb9bf50e1d26b9b9f236bc38328f0"
+          }
+        ],
+        "closeRound": {
+          "hash": "0x65fa1d9a8fa2867e482165508413d2fded8c420150d0a8994acff01999949c7e",
+          "url": "https://sepolia.basescan.org/tx/0x65fa1d9a8fa2867e482165508413d2fded8c420150d0a8994acff01999949c7e"
+        },
+        "lasnaReact": {
+          "hash": "0xa111dc1b935a1fb5d3f18ece027d330779aa7c9fa38a085f36cbd5f41a19e4bb",
+          "url": "https://lasna.reactscan.net/tx/0xa111dc1b935a1fb5d3f18ece027d330779aa7c9fa38a085f36cbd5f41a19e4bb"
+        },
+        "treasureLandedCallback": {
+          "chainId": 84532,
+          "chainName": "Base Sepolia",
+          "hash": "0x81921f6a018e1ea47ebb0f41a15fdc995e8b610e143593705f1d35c6b4d4c1b8",
+          "url": "https://sepolia.basescan.org/tx/0x81921f6a018e1ea47ebb0f41a15fdc995e8b610e143593705f1d35c6b4d4c1b8",
+          "stealthBountyETH": "0.00001"
+        },
+        "settleRoundCallback": {
+          "hash": "0xe079a46479e3da4f8268d1b6ee4d05f2dc4d55b56e817e4eb3fc21c8bacd1a7b",
+          "url": "https://sepolia.basescan.org/tx/0xe079a46479e3da4f8268d1b6ee4d05f2dc4d55b56e817e4eb3fc21c8bacd1a7b"
+        },
+        "revealWinningBet": {
+          "hash": "0x4392b6ad2b90478d0aba46ea059bb533549c355fa83c815ddcb879fb57dcfd08",
+          "url": "https://sepolia.basescan.org/tx/0x4392b6ad2b90478d0aba46ea059bb533549c355fa83c815ddcb879fb57dcfd08"
+        },
+        "finalizeRound": {
+          "hash": "0xae651d2fab4694634bcf64d491d508b602ccdb66a8a7ab1cf498cc1b1a9e9026",
+          "url": "https://sepolia.basescan.org/tx/0xae651d2fab4694634bcf64d491d508b602ccdb66a8a7ab1cf498cc1b1a9e9026"
+        },
+        "claimPayout": {
+          "hash": "0x0bb7548b6aff60d02b2b90d69421abb1fd10c90c6046dd4d246f38f3c5c3edb5",
+          "url": "https://sepolia.basescan.org/tx/0x0bb7548b6aff60d02b2b90d69421abb1fd10c90c6046dd4d246f38f3c5c3edb5"
+        }
       }
-    ],
-    "closeRound": {
-      "hash": "0x65fa1d9a8fa2867e482165508413d2fded8c420150d0a8994acff01999949c7e",
-      "url": "https://sepolia.basescan.org/tx/0x65fa1d9a8fa2867e482165508413d2fded8c420150d0a8994acff01999949c7e"
     },
-    "lasnaReact": {
-      "hash": "0xa111dc1b935a1fb5d3f18ece027d330779aa7c9fa38a085f36cbd5f41a19e4bb",
-      "url": "https://lasna.reactscan.net/tx/0xa111dc1b935a1fb5d3f18ece027d330779aa7c9fa38a085f36cbd5f41a19e4bb"
+    "3": {
+      "completedAt": "2026-11-30T23:35:12.857Z",
+      "zkLevel": "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
+      "roundId": "3",
+      "openBlock": "65797901",
+      "numChains": 2,
+      "winningChainIdx": 1,
+      "winningChainName": "Ethereum Sepolia",
+      "winningChainId": 11155111,
+      "treasureStealth": "0xEC36770C3eA606a1424Ef0dF22Cb7FeD413D2974",
+      "treasureStealthUrl": "https://sepolia.etherscan.io/address/0xEC36770C3eA606a1424Ef0dF22Cb7FeD413D2974",
+      "fullLoopSeconds": 1,
+      "unlinkableWalletsForWinner": {
+        "depositor": "0x3Fa3dd82E39198b2BbA3b3D78761E73637e95F00",
+        "relayer": "0x883bc963b9cF9A2b9B051d3cE748E8e531B3EEa1",
+        "revealer": "0xE7EEda8eA21c3efF9D9A369bD7f5E801557E75A0",
+        "payoutRecipient": "0x27D87cD00e3B436f38D20a3a5cC07af381AB6056",
+        "payoutReceivedETH": "0.001"
+      },
+      "txs": {
+        "openRound": {
+          "hash": "0xbcf94843bd92a29bb960da01bdcce62e1dcca50bdf19f779ada66e31280bb8c5",
+          "url": "https://sepolia.basescan.org/tx/0xbcf94843bd92a29bb960da01bdcce62e1dcca50bdf19f779ada66e31280bb8c5"
+        },
+        "joins": [
+          {
+            "chainIdx": 0,
+            "depositor": "0x33f42E544053005AF243Cfd59eF5820bB57780E8",
+            "tx": "0xdb3e52c08234746d518148c50a54e41b7bcf5d7ce9cd0f576ed2792ce2a7bfa6",
+            "url": "https://sepolia.basescan.org/tx/0xdb3e52c08234746d518148c50a54e41b7bcf5d7ce9cd0f576ed2792ce2a7bfa6"
+          },
+          {
+            "chainIdx": 1,
+            "depositor": "0x3Fa3dd82E39198b2BbA3b3D78761E73637e95F00",
+            "tx": "0x922b3b64fa9ea4fe01c0a757c2f96b820e97f7370e8cb81a804dc2d803d1a2c7",
+            "url": "https://sepolia.basescan.org/tx/0x922b3b64fa9ea4fe01c0a757c2f96b820e97f7370e8cb81a804dc2d803d1a2c7"
+          }
+        ],
+        "sealedBets": [
+          {
+            "chainIdx": 0,
+            "relayer": "0x883bc963b9cF9A2b9B051d3cE748E8e531B3EEa1",
+            "proveMs": 443,
+            "gasUsed": "344850",
+            "tx": "0xa2f5a3bde0a063dd2fa5760fc78dd4ecfebcfc67a8184d99e14ccdcfce4c40f4",
+            "url": "https://sepolia.basescan.org/tx/0xa2f5a3bde0a063dd2fa5760fc78dd4ecfebcfc67a8184d99e14ccdcfce4c40f4"
+          },
+          {
+            "chainIdx": 1,
+            "relayer": "0x883bc963b9cF9A2b9B051d3cE748E8e531B3EEa1",
+            "proveMs": 202,
+            "gasUsed": "327774",
+            "tx": "0xc21ae3a434d85d91fb3d25f7174c744d59cedc49a98305679ed48cef0abc886a",
+            "url": "https://sepolia.basescan.org/tx/0xc21ae3a434d85d91fb3d25f7174c744d59cedc49a98305679ed48cef0abc886a"
+          }
+        ],
+        "closeRound": {
+          "hash": "0x0a210b5d94bfeceb66efbcf2815d7e626d05debaf97cd8e3f7d232ebf8bb6c83",
+          "url": "https://sepolia.basescan.org/tx/0x0a210b5d94bfeceb66efbcf2815d7e626d05debaf97cd8e3f7d232ebf8bb6c83"
+        },
+        "lasnaReact": {
+          "hash": "0x3491fa855f00ef93cf902dc7b1c9e2d413a5894a4143c244a33628faf57aa084",
+          "url": "https://lasna.reactscan.net/tx/0x3491fa855f00ef93cf902dc7b1c9e2d413a5894a4143c244a33628faf57aa084"
+        },
+        "treasureLandedCallback": {
+          "hash": "0xfd160da6c348e8c9f183069cdb6834f808adbf73462f91d9368ec16044da5105",
+          "url": "https://sepolia.etherscan.io/tx/0xfd160da6c348e8c9f183069cdb6834f808adbf73462f91d9368ec16044da5105",
+          "network": "Ethereum Sepolia",
+          "status": "delivered, vault call out of gas",
+          "note": "Reactive delivered deliverCallback to the Ethereum Sepolia callback proxy; the inner landTreasure call ran out of gas (CallbackFailure). No TreasureLanded event / no stealth beacon on Sepolia for Round #3. The round settled normally via settleRound on Base Sepolia."
+        },
+        "settleRoundCallback": {
+          "hash": "0x549f254165652a55c8e6e6f332f5ee654fe6ebfe1dc6510c655eacf967344145",
+          "url": "https://sepolia.basescan.org/tx/0x549f254165652a55c8e6e6f332f5ee654fe6ebfe1dc6510c655eacf967344145"
+        },
+        "revealWinningBet": {
+          "hash": "0xa9aa2da6c54e0c2d3d5383fbdabc513a4584a1dd041da52906917cd2e457f7cc",
+          "url": "https://sepolia.basescan.org/tx/0xa9aa2da6c54e0c2d3d5383fbdabc513a4584a1dd041da52906917cd2e457f7cc"
+        },
+        "finalizeRound": {
+          "hash": "0xdd1ec540069aafd60f12f3127a47fded8dad627534f216b937f1fbd594519684",
+          "url": "https://sepolia.basescan.org/tx/0xdd1ec540069aafd60f12f3127a47fded8dad627534f216b937f1fbd594519684"
+        },
+        "claimPayout": {
+          "hash": "0xc8d6ecb148a7547da6471927ab98c12e7516601347f5ea149f9e46d37c553bab",
+          "url": "https://sepolia.basescan.org/tx/0xc8d6ecb148a7547da6471927ab98c12e7516601347f5ea149f9e46d37c553bab"
+        }
+      }
     },
-    "treasureLandedCallback": {
-      "chainId": 84532,
-      "chainName": "Base Sepolia",
-      "hash": "0x81921f6a018e1ea47ebb0f41a15fdc995e8b610e143593705f1d35c6b4d4c1b8",
-      "url": "https://sepolia.basescan.org/tx/0x81921f6a018e1ea47ebb0f41a15fdc995e8b610e143593705f1d35c6b4d4c1b8",
-      "stealthBountyETH": "0.00001"
+    "4": {
+      "completedAt": "2026-12-01T00:02:04.096Z",
+      "zkLevel": "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
+      "roundId": "4",
+      "openBlock": "65805860",
+      "numChains": 4,
+      "winningChainIdx": 2,
+      "winningChainName": "Reactive Lasna",
+      "winningChainId": 5318007,
+      "treasureStealth": "0x7D678F3997F048Fe8A5E44Ced905E20cA0AF7Ed0",
+      "treasureStealthUrl": "https://lasna.reactscan.net/address/0x7D678F3997F048Fe8A5E44Ced905E20cA0AF7Ed0",
+      "fullLoopSeconds": 1,
+      "sentVia": {
+        "betRevealClaim": "http-relayer",
+        "endpoint": "https://chainseek.vercel.app/api/relay"
+      },
+      "hasWinner": false,
+      "unlinkableWalletsForWinner": null,
+      "txs": {
+        "openRound": {
+          "hash": "0x6d762d1171a466edb83a05c5a8e1bea412d87ab8345284d440af3b74c04604b1",
+          "url": "https://sepolia.basescan.org/tx/0x6d762d1171a466edb83a05c5a8e1bea412d87ab8345284d440af3b74c04604b1",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "joins": [
+          {
+            "chainIdx": 0,
+            "depositor": "0x9Ff0A8F5f73AcdC5Db76791BA2709A6347C7fdE9",
+            "tx": "0xe134f935af06f2c94a2cd462f0c7a67bf37e18554f0a21c6d14d5d1a2474967e",
+            "url": "https://sepolia.basescan.org/tx/0xe134f935af06f2c94a2cd462f0c7a67bf37e18554f0a21c6d14d5d1a2474967e",
+            "from": "0x9ff0a8f5f73acdc5db76791ba2709a6347c7fde9"
+          },
+          {
+            "chainIdx": 1,
+            "depositor": "0xb64A4c41D58A90c4018B5c93eE83c2FACf98beD9",
+            "tx": "0x89191aabbd6da89702f3f86fe9aa6f036ad209b10e52abfa8c624b9900a8b901",
+            "url": "https://sepolia.basescan.org/tx/0x89191aabbd6da89702f3f86fe9aa6f036ad209b10e52abfa8c624b9900a8b901",
+            "from": "0xb64a4c41d58a90c4018b5c93ee83c2facf98bed9"
+          },
+          {
+            "chainIdx": 3,
+            "depositor": "0x2B02E529052c5a0F82252938227DAc0529a65dCa",
+            "tx": "0xa218c33315740ae80744577366855ee68a4e3f06cbeb4f4b041fecb873919bcd",
+            "url": "https://sepolia.basescan.org/tx/0xa218c33315740ae80744577366855ee68a4e3f06cbeb4f4b041fecb873919bcd",
+            "from": "0x2b02e529052c5a0f82252938227dac0529a65dca"
+          }
+        ],
+        "sealedBets": [
+          {
+            "chainIdx": 0,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 585,
+            "gasUsed": "344862",
+            "tx": "0xe2edb4c23f84c7d5b023282d1610efac067fec8f332d166005716d185a041557",
+            "url": "https://sepolia.basescan.org/tx/0xe2edb4c23f84c7d5b023282d1610efac067fec8f332d166005716d185a041557"
+          },
+          {
+            "chainIdx": 1,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 232,
+            "gasUsed": "327762",
+            "tx": "0x222706a003472f743fa22e4ee4396d0d053d085fcfd6e98c997627b0b5644c72",
+            "url": "https://sepolia.basescan.org/tx/0x222706a003472f743fa22e4ee4396d0d053d085fcfd6e98c997627b0b5644c72"
+          },
+          {
+            "chainIdx": 3,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 216,
+            "gasUsed": "327774",
+            "tx": "0xac6b591160b06d6c52dc1e08baa95247bbe5c2ccff75a4334490222bcd5ed5bd",
+            "url": "https://sepolia.basescan.org/tx/0xac6b591160b06d6c52dc1e08baa95247bbe5c2ccff75a4334490222bcd5ed5bd"
+          }
+        ],
+        "closeRound": {
+          "hash": "0xe36dc7767908f62a76ac82c2d8886ed0fbacdd316e0abf0d95681ce5df04569d",
+          "url": "https://sepolia.basescan.org/tx/0xe36dc7767908f62a76ac82c2d8886ed0fbacdd316e0abf0d95681ce5df04569d",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "lasnaReact": {
+          "hash": "0x6f5014507dd380665cf192ff782a14f2c78e8b0fbe72d5dd1c526b781df0fed9",
+          "url": "https://lasna.reactscan.net/tx/0x6f5014507dd380665cf192ff782a14f2c78e8b0fbe72d5dd1c526b781df0fed9"
+        },
+        "treasureLandedCallback": null,
+        "settleRoundCallback": {
+          "hash": "0xb506d02225f8682150b8fba4969aca0ef16043ca73e3fafd961248cd4790756e",
+          "url": "https://sepolia.basescan.org/tx/0xb506d02225f8682150b8fba4969aca0ef16043ca73e3fafd961248cd4790756e"
+        },
+        "revealWinningBet": null,
+        "finalizeRound": {
+          "hash": "0x219e5dd6042d3e48a911d4d579ebe533a5f87ef7a35c321ec8228bc5632c0824",
+          "url": "https://sepolia.basescan.org/tx/0x219e5dd6042d3e48a911d4d579ebe533a5f87ef7a35c321ec8228bc5632c0824",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "claimPayout": null
+      },
+      "note": "Landed on RSC slot [2] (legacy Reactive Lasna, not bettable). Lasna react() and the Base settleRound callback both fired; no TreasureLanded on the Lasna vault (totalLandings=0, no self-callback). No winner possible, so no reveal/claim; finalizeRound rolled the pot over to Round #5. Sealed bets were sent via the production HTTP relayer."
     },
-    "settleRoundCallback": {
-      "hash": "0xe079a46479e3da4f8268d1b6ee4d05f2dc4d55b56e817e4eb3fc21c8bacd1a7b",
-      "url": "https://sepolia.basescan.org/tx/0xe079a46479e3da4f8268d1b6ee4d05f2dc4d55b56e817e4eb3fc21c8bacd1a7b"
+    "5": {
+      "completedAt": "2026-12-01T00:10:47.849Z",
+      "zkLevel": "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
+      "roundId": "5",
+      "openBlock": "65808544",
+      "numChains": 4,
+      "winningChainIdx": 2,
+      "winningChainName": "Reactive Lasna",
+      "winningChainId": 5318007,
+      "treasureStealth": "0xa492d0Aad9a7372AE704BC6756b5962565C2336c",
+      "treasureStealthUrl": "https://lasna.reactscan.net/address/0xa492d0Aad9a7372AE704BC6756b5962565C2336c",
+      "fullLoopSeconds": 2,
+      "potETH": "0.003",
+      "sentVia": {
+        "betRevealClaim": "http-relayer",
+        "endpoint": "https://chainseek.vercel.app/api/relay"
+      },
+      "hasWinner": false,
+      "unlinkableWalletsForWinner": null,
+      "txs": {
+        "openRound": {
+          "hash": "0x5bc71cda5573ae7a9d5171b3d6f94ff2e747457b4ef86c1e68515c7c5873b4df",
+          "url": "https://sepolia.basescan.org/tx/0x5bc71cda5573ae7a9d5171b3d6f94ff2e747457b4ef86c1e68515c7c5873b4df",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "joins": [
+          {
+            "chainIdx": 0,
+            "depositor": "0x534DF5Ccd1fc2f9ea7be07F402283d134DB5bbb4",
+            "tx": "0xbe50f5b5f51d08d7fa86d80f13988b6052458b5ec5d098a079f7adae2e35bc95",
+            "url": "https://sepolia.basescan.org/tx/0xbe50f5b5f51d08d7fa86d80f13988b6052458b5ec5d098a079f7adae2e35bc95",
+            "from": "0x534df5ccd1fc2f9ea7be07f402283d134db5bbb4"
+          },
+          {
+            "chainIdx": 1,
+            "depositor": "0xE6bba1e8dE89fE411fE3519F821f538D5409f931",
+            "tx": "0x1bb25ce6eed11d66a322a110fd60f7d39469bb49245adba668cbfc6db0223e2a",
+            "url": "https://sepolia.basescan.org/tx/0x1bb25ce6eed11d66a322a110fd60f7d39469bb49245adba668cbfc6db0223e2a",
+            "from": "0xe6bba1e8de89fe411fe3519f821f538d5409f931"
+          },
+          {
+            "chainIdx": 3,
+            "depositor": "0x6D43bA0127024d6f062AA805dc2b7b457be6EB2D",
+            "tx": "0xd8d3cc61cba2a46e1ac98dfcb814b2a42be591cd266744170774084ae5d1c722",
+            "url": "https://sepolia.basescan.org/tx/0xd8d3cc61cba2a46e1ac98dfcb814b2a42be591cd266744170774084ae5d1c722",
+            "from": "0x6d43ba0127024d6f062aa805dc2b7b457be6eb2d"
+          }
+        ],
+        "sealedBets": [
+          {
+            "chainIdx": 0,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 447,
+            "gasUsed": "344886",
+            "tx": "0xa878a4c0a70a87e89ccc3178fd0b1206dab96abd72c4a56465df0cba402060ea",
+            "url": "https://sepolia.basescan.org/tx/0xa878a4c0a70a87e89ccc3178fd0b1206dab96abd72c4a56465df0cba402060ea"
+          },
+          {
+            "chainIdx": 1,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 199,
+            "gasUsed": "327750",
+            "tx": "0x7028ab1edfdb1ccccbe189cad7dbacf5ef7a14c0a65ebf43f6327ba4eec90c39",
+            "url": "https://sepolia.basescan.org/tx/0x7028ab1edfdb1ccccbe189cad7dbacf5ef7a14c0a65ebf43f6327ba4eec90c39"
+          },
+          {
+            "chainIdx": 3,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 191,
+            "gasUsed": "327774",
+            "tx": "0x67c51bedf0691673b57d11c408a54285537ed13b06be5143497c4831d50e2278",
+            "url": "https://sepolia.basescan.org/tx/0x67c51bedf0691673b57d11c408a54285537ed13b06be5143497c4831d50e2278"
+          }
+        ],
+        "closeRound": {
+          "hash": "0x32904fb563624427a204615170509d6f03eda997646330467c0a6628caa03abf",
+          "url": "https://sepolia.basescan.org/tx/0x32904fb563624427a204615170509d6f03eda997646330467c0a6628caa03abf",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "lasnaReact": {
+          "hash": "0xf18dd5c7ba9440cf904eb83354791f51e0ac2e4d5a2c38bd22ac0a0eccbdffd6",
+          "url": "https://lasna.reactscan.net/tx/0xf18dd5c7ba9440cf904eb83354791f51e0ac2e4d5a2c38bd22ac0a0eccbdffd6"
+        },
+        "treasureLandedCallback": null,
+        "settleRoundCallback": {
+          "hash": "0x6abd5ec428110f54b4fc2cad67d6c8612c8e89a6b1ca6dfc86973058a7d9c9a2",
+          "url": "https://sepolia.basescan.org/tx/0x6abd5ec428110f54b4fc2cad67d6c8612c8e89a6b1ca6dfc86973058a7d9c9a2"
+        },
+        "revealWinningBet": null,
+        "finalizeRound": {
+          "hash": "0x09a52a3d4a7a23dca73ebdb74a2377ebb2b3231120bfafafb861f5adb2208273",
+          "url": "https://sepolia.basescan.org/tx/0x09a52a3d4a7a23dca73ebdb74a2377ebb2b3231120bfafafb861f5adb2208273",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "claimPayout": null
+      },
+      "note": "Second consecutive landing on RSC slot [2] (legacy Reactive Lasna, not bettable; seed % 4 == 2). Lasna react() and Base settleRound callbacks fired; no possible winner, so no reveal/claim; pot (incl. Round #4 rollover) rolled over. Sealed bets sent via the production HTTP relayer."
     },
-    "revealWinningBet": {
-      "hash": "0x4392b6ad2b90478d0aba46ea059bb533549c355fa83c815ddcb879fb57dcfd08",
-      "url": "https://sepolia.basescan.org/tx/0x4392b6ad2b90478d0aba46ea059bb533549c355fa83c815ddcb879fb57dcfd08"
-    },
-    "finalizeRound": {
-      "hash": "0xae651d2fab4694634bcf64d491d508b602ccdb66a8a7ab1cf498cc1b1a9e9026",
-      "url": "https://sepolia.basescan.org/tx/0xae651d2fab4694634bcf64d491d508b602ccdb66a8a7ab1cf498cc1b1a9e9026"
-    },
-    "claimPayout": {
-      "hash": "0x0bb7548b6aff60d02b2b90d69421abb1fd10c90c6046dd4d246f38f3c5c3edb5",
-      "url": "https://sepolia.basescan.org/tx/0x0bb7548b6aff60d02b2b90d69421abb1fd10c90c6046dd4d246f38f3c5c3edb5"
+    "6": {
+      "completedAt": "2026-12-01T00:13:06.962Z",
+      "zkLevel": "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
+      "roundId": "6",
+      "openBlock": "65809951",
+      "numChains": 4,
+      "winningChainIdx": 1,
+      "winningChainName": "Ethereum Sepolia",
+      "winningChainId": 11155111,
+      "treasureStealth": "0xcba0AE0bE0c8E401B73EFeB2C540a2E10c6C5DcC",
+      "treasureStealthUrl": "https://sepolia.etherscan.io/address/0xcba0AE0bE0c8E401B73EFeB2C540a2E10c6C5DcC",
+      "fullLoopSeconds": 1,
+      "potETH": "0.0045",
+      "sentVia": {
+        "betRevealClaim": "http-relayer",
+        "endpoint": "https://chainseek.vercel.app/api/relay"
+      },
+      "hasWinner": true,
+      "unlinkableWalletsForWinner": {
+        "depositor": "0xFBda78Dd84bd66d48D8bdf28c808F979b0ace848",
+        "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+        "revealer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+        "payoutRecipient": "0x7B8EaDEf3148852Db727c37475dFEA7EB828f99a",
+        "payoutReceivedETH": "0.0045"
+      },
+      "txs": {
+        "openRound": {
+          "hash": "0xb11061016cc0c978f45429f46129c0643921b5361406211afef22491b79d1e64",
+          "url": "https://sepolia.basescan.org/tx/0xb11061016cc0c978f45429f46129c0643921b5361406211afef22491b79d1e64",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "joins": [
+          {
+            "chainIdx": 0,
+            "depositor": "0x6F1b52Be0131a515453edFED394E579A43A83e3B",
+            "tx": "0x280f1bda18a1a971bc771bad07aea9c52c0de0317b58c8d9ead7a517f44ae292",
+            "url": "https://sepolia.basescan.org/tx/0x280f1bda18a1a971bc771bad07aea9c52c0de0317b58c8d9ead7a517f44ae292",
+            "from": "0x6f1b52be0131a515453edfed394e579a43a83e3b"
+          },
+          {
+            "chainIdx": 1,
+            "depositor": "0xFBda78Dd84bd66d48D8bdf28c808F979b0ace848",
+            "tx": "0xda8d8225ff43e2710507c0889c9b2bb2e9f6afba3929b1ceb75bbed67336a1b3",
+            "url": "https://sepolia.basescan.org/tx/0xda8d8225ff43e2710507c0889c9b2bb2e9f6afba3929b1ceb75bbed67336a1b3",
+            "from": "0xfbda78dd84bd66d48d8bdf28c808f979b0ace848"
+          },
+          {
+            "chainIdx": 3,
+            "depositor": "0x987B8C835a4DFeE2C98F324035f642Ec112A3718",
+            "tx": "0xaca2d36fff55b746a5f09b78ff392cc96c6a3561172d78961bf4917204d05219",
+            "url": "https://sepolia.basescan.org/tx/0xaca2d36fff55b746a5f09b78ff392cc96c6a3561172d78961bf4917204d05219",
+            "from": "0x987b8c835a4dfee2c98f324035f642ec112a3718"
+          }
+        ],
+        "sealedBets": [
+          {
+            "chainIdx": 0,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 480,
+            "gasUsed": "344886",
+            "tx": "0xb6e53e6e6f1ca35fcb236bdc4e8414bf35f2b2b46acf6f90e1404b29eb5d9a36",
+            "url": "https://sepolia.basescan.org/tx/0xb6e53e6e6f1ca35fcb236bdc4e8414bf35f2b2b46acf6f90e1404b29eb5d9a36"
+          },
+          {
+            "chainIdx": 1,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 204,
+            "gasUsed": "327762",
+            "tx": "0xed30856734273559360f39049c06ca8c6c26d27095cb654a5430756878071ca1",
+            "url": "https://sepolia.basescan.org/tx/0xed30856734273559360f39049c06ca8c6c26d27095cb654a5430756878071ca1"
+          },
+          {
+            "chainIdx": 3,
+            "relayer": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
+            "proveMs": 220,
+            "gasUsed": "327774",
+            "tx": "0x9fb3735362b0d27742b3ebfc469a6575bfa4c3d41e34e912d6c1ed0c57c1c4ea",
+            "url": "https://sepolia.basescan.org/tx/0x9fb3735362b0d27742b3ebfc469a6575bfa4c3d41e34e912d6c1ed0c57c1c4ea"
+          }
+        ],
+        "closeRound": {
+          "hash": "0xa4c4fdb0fe7d902d70c8709ef818a2729a865136c3103e5259e72fb79bf8fa67",
+          "url": "https://sepolia.basescan.org/tx/0xa4c4fdb0fe7d902d70c8709ef818a2729a865136c3103e5259e72fb79bf8fa67",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "lasnaReact": {
+          "hash": "0x68da2df9637ef2c124b356207c604c23f982c02303911f0b705e5ecc56150d98",
+          "url": "https://lasna.reactscan.net/tx/0x68da2df9637ef2c124b356207c604c23f982c02303911f0b705e5ecc56150d98"
+        },
+        "treasureLandedCallback": {
+          "chainId": 11155111,
+          "chainName": "Ethereum Sepolia",
+          "hash": "0xdbd0398d7ffd42e15337331f64880f42bb5acb82819b080ad57c2d8598ceab7d",
+          "url": "https://sepolia.etherscan.io/tx/0xdbd0398d7ffd42e15337331f64880f42bb5acb82819b080ad57c2d8598ceab7d",
+          "status": "delivered, vault call failed (CallbackFailure)"
+        },
+        "settleRoundCallback": {
+          "hash": "0xa0bffc3563d2a2f14d51738d8aeba357e4f1f556d7c6d397c2803ac45924a22d",
+          "url": "https://sepolia.basescan.org/tx/0xa0bffc3563d2a2f14d51738d8aeba357e4f1f556d7c6d397c2803ac45924a22d"
+        },
+        "revealWinningBet": {
+          "hash": "0x74e905641062503a4922d2d368c47255d645cb932966f929df2c44d0a89c0612",
+          "url": "https://sepolia.basescan.org/tx/0x74e905641062503a4922d2d368c47255d645cb932966f929df2c44d0a89c0612",
+          "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55"
+        },
+        "finalizeRound": {
+          "hash": "0xe25d535d1d2b4ff6d2fbbb7767e7cf65aa7644f07397aa2b2d119e3495e7cdb3",
+          "url": "https://sepolia.basescan.org/tx/0xe25d535d1d2b4ff6d2fbbb7767e7cf65aa7644f07397aa2b2d119e3495e7cdb3",
+          "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
+        },
+        "claimPayout": {
+          "hash": "0x0fcc98d0a3800e728d0c16c4850c69ec987c303941c845b04dafbe92b5c0fc56",
+          "url": "https://sepolia.basescan.org/tx/0x0fcc98d0a3800e728d0c16c4850c69ec987c303941c845b04dafbe92b5c0fc56",
+          "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55"
+        }
+      }
     }
   }
 }
