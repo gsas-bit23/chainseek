@@ -24,7 +24,10 @@ const NET = {
   5318007: "Reactive Lasna",
   1301: "Unichain Sepolia",
 };
-const IDX_NAME = { 0: "Base Sepolia", 1: "Ethereum Sepolia", 2: "Reactive Lasna", 3: "Unichain Sepolia" };
+const isV2 = r.version === "v2" || String(id).startsWith("v2-") || r.numChains === 3;
+const IDX_NAME = isV2
+  ? { 0: "Base Sepolia", 1: "Ethereum Sepolia", 2: "Unichain Sepolia" }
+  : { 0: "Base Sepolia", 1: "Ethereum Sepolia", 2: "Reactive Lasna", 3: "Unichain Sepolia" };
 const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const t = r.txs;
 const rows = [];

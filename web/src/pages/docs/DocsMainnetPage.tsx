@@ -155,15 +155,16 @@ export const DocsMainnetPage: React.FC = () => {
           the beacon to that chain&apos;s vault plus a settle callback to the origin game.
         </li>
         <li>
-          <strong>Adding chains later:</strong> <code>addDestination(chainId, vault, name)</code> already exists on the
-          testnet RSC and was used to add Unichain Sepolia.
+          <strong>Adding or replacing chains:</strong> <code>addDestination(chainId, vault, name)</code> and{" "}
+          <code>updateDestination(idx, …)</code> exist on the testnet RSC, so a redeployed vault can be swapped in
+          place without leaving a dead index.
         </li>
       </ul>
       <div className="docs-callout">
-        <strong>Testnet lessons to carry over:</strong> the testnet destination list is append-only, which left a
-        legacy Lasna slot in range. Ethereum Sepolia&apos;s beacon also runs out of the fixed 500k callback gas. A
-        mainnet RSC should start with only playable chains, allow disabling a slot, and set callback gas per
-        destination.
+        <strong>Testnet lessons carried over:</strong> the v1 testnet RSC had an append-only destination list (which
+        left a non-playable Lasna slot in range) and a fixed 500k callback gas that Ethereum Sepolia&apos;s state
+        pricing outgrew. The v2 RSC starts with only playable chains, can replace a slot in place, and sets callback
+        gas per destination. Mainnet should keep all three.
       </div>
 
       <h2>4 · Randomness hardening</h2>

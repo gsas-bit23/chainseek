@@ -58,8 +58,8 @@ const CARDS: TerritoryCard[] = [
     roleBadge: "Cross-Chain Betting Target",
     tagline: "The newest vault on the board.",
     description:
-      "Hosts TreasureVault [3] behind Unichain Sepolia's official Reactive callback proxy. When the dice select index 3, the authenticated callback lands the treasure beacon on a one-time stealth address here.",
-    contractLabel: "TreasureVault [3]",
+      "Hosts TreasureVault [2] behind Unichain Sepolia's official Reactive callback proxy. When the dice select index 2, the authenticated callback lands the treasure beacon on a one-time stealth address here.",
+    contractLabel: "TreasureVault [2]",
     contractAddress: DEPLOYED.vaultUnichain,
     explorerUrl: `https://sepolia.uniscan.xyz/address/${DEPLOYED.vaultUnichain}`,
   },

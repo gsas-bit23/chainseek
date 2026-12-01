@@ -13,10 +13,13 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
 
 ## Network Topology
 
-- **Reactive Smart Contract (RSC) Host:** **Reactive Lasna Testnet (`5318007`)** — hosts `ChainSeekReactive` subscribing to `RoundClosed` via the Omni System Contract (`0x8888888888888888888888888888888888888888`) and dispatching autonomous callbacks.
-- **Origin & Game Chain:** **Base Sepolia (`84532`)** — hosts `ChainSeekGame` (integrated with canonical Semaphore v4 Groth16 on-chain verifier) and emits `RoundClosed`.
-- **Treasure Destinations (every testnet destination on [Reactive's list](https://dev.reactive.network/origins-and-destinations) except Lasna itself):** **Base Sepolia (`84532`)** (`TreasureVault [0]`), **Ethereum Sepolia (`11155111`)** (`TreasureVault [1]`), and **Unichain Sepolia (`1301`)** (`TreasureVault [3]`, added live with `addDestination`).
-- **Legacy slot `[2]` (Reactive Lasna):** the live RSC's destination array is append-only and was deployed as `[Base, Eth Sepolia, Lasna]`. Unichain became `[3]`, so `defaultNumChains = 4` and index 2 is reachable. Lasna is **never offered as a bet**; a round that lands on `[2]` has no winner and its pot rolls over (this happened in Round #4).
+- **Reactive Smart Contract (RSC) Host:** **Reactive Lasna Testnet (`5318007`)** — hosts `ChainSeekReactive` subscribing to `RoundClosed` via the Omni System Contract (`0x8888888888888888888888888888888888888888`) and dispatching autonomous callbacks. Reactive Lasna is the oracle host only, not a betting destination.
+- **Origin & Game Chain:** **Base Sepolia (`84532`)** — hosts `ChainSeekGame` (`defaultNumChains = 3`, integrated with canonical Semaphore v4 Groth16 on-chain verifier) and emits `RoundClosed`.
+- **Treasure Destinations (exactly 3 playable chains — every testnet destination on [Reactive's list](https://dev.reactive.network/origins-and-destinations) except Lasna itself):**
+  - `[0]` **Base Sepolia (`84532`)** — `TreasureVault [0]`
+  - `[1]` **Ethereum Sepolia (`11155111`)** — `TreasureVault [1]`
+  - `[2]` **Unichain Sepolia (`1301`)** — `TreasureVault [2]`
+  - The RSC picks `seed % 3`, so every round lands on a chain a player can bet on.
 - **Gasless relayer:** `POST /api/relay` (Vercel serverless, server-side key) sends `submitSealedBet`, `revealWinningBet`, and `claimPayout` from relayer [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55), so those hops never come from the joining wallet.
 
 ---
@@ -26,12 +29,12 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
 **ChainSeek** turns multi-chain event-driven automation into an autonomous, zero-knowledge hide-and-seek game:
 
 1. **Players anonymously join** a round on **Base Sepolia** by depositing a uniform denomination (`0.0005 ETH`) alongside a **Semaphore v4** identity commitment (`ChainSeekGame.joinRound`).
-2. **Players submit hidden sealed guesses** from any fresh relayer wallet via a **real Semaphore v4 Groth16 ZK proof** (`scope = roundId`, `message = uint256(keccak256(abi.encode(chainIdx, salt, recipient))) >> 8`). Nullifiers prevent double-betting while keeping the deposit wallet, chain pick, and payout wallet cryptographically unlinkable on-chain.
+2. **Players submit hidden sealed guesses** through the gasless relayer (or any fresh wallet) via a **real Semaphore v4 Groth16 ZK proof** (`scope = roundId`, `message = uint256(keccak256(abi.encode(chainIdx, salt, recipient))) >> 8`). Nullifiers prevent double-betting while keeping the deposit wallet, chain pick, and payout wallet cryptographically unlinkable on-chain.
 3. **Round closes** after a pre-committed future block (`targetBlock = block.number + K`), emitting `RoundClosed(roundId, seed = blockhash(targetBlock) ^ roundSalt, ...)`.
-4. **Reactive Smart Contract (`ChainSeekReactive`) on Reactive Lasna** reacts autonomously via the **Reactive Omni API** (`AbstractReactive`, `SYSTEM.subscribe`, `SYSTEM.requestCallbackV_1_0` against `0x8888888888888888888888888888888888888888`), derives the winning destination chain (`winningIdx = seed % N`) and a fresh one-time stealth address, and dispatches **two cross-chain callbacks**:
-   - `TreasureVault.landTreasure(...)` on the winning destination chain (**Base Sepolia** or **Ethereum Sepolia**; Lasna vault also deployed), dropping a treasure beacon to the one-time stealth address.
+4. **Reactive Smart Contract (`ChainSeekReactive`) on Reactive Lasna** reacts autonomously via the **Reactive Omni API** (`AbstractReactive`, `SYSTEM.subscribe`, `SYSTEM.requestCallbackV_1_0` against `0x8888888888888888888888888888888888888888`), derives the winning destination chain (`winningIdx = seed % 3`) and a fresh one-time stealth address, and dispatches **two cross-chain callbacks**:
+   - `TreasureVault.landTreasure(...)` on the winning destination chain (**Base Sepolia**, **Ethereum Sepolia**, or **Unichain Sepolia**), dropping a `0.00001 ETH` treasure beacon to the one-time stealth address.
    - `ChainSeekGame.settleRound(...)` back on **Base Sepolia**, recording the winning chain and starting a timestamp-based reveal window.
-5. **Winners reveal & claim** from any fresh address to their chosen unlinkable `recipient`. Correct guessers split the pot equally; if nobody wins or reveals, the entire pot automatically rolls over into the next round.
+5. **Winners reveal & claim** via the gasless relayer (or any fresh address) to their chosen unlinkable `recipient`. Correct guessers split the pot equally; if nobody wins or reveals, the entire pot automatically rolls over into the next round.
 
 ---
 
@@ -40,21 +43,21 @@ Built during the **Reactive Omni Buildathon (Nov–Dec 2026)** · Track: **Set I
 ```mermaid
 flowchart LR
     subgraph Origin["Origin: Base Sepolia (84532)"]
-        Player["Player / Fresh Relayer"]
+        Player["Player / Gasless Relayer"]
         Sem["Semaphore v4\n0x8A1fd1...693D"]
-        Game["ChainSeekGame\n0x0dcba6...d06b"]
+        Game["ChainSeekGame (v2)\n0xaad142...02f8"]
         ProxyBase["Callback Proxy\n0x476F...3585"]
     end
 
     subgraph Lasna["RSC Host: Reactive Lasna (5318007)"]
         Sys["Omni System Contract\n0x8888...8888"]
-        RSC["ChainSeekReactive\n0xcb3044...a968"]
-        VaultLasna["TreasureVault [2]\n0x9feb83...6194"]
+        RSC["ChainSeekReactive (v2)\n0xf91589...b867"]
     end
 
-    subgraph Dest["Treasure Destinations"]
-        VaultBase["TreasureVault [0]\nBase Sepolia (84532)\n0x0f4eec...91e4"]
-        VaultEth["TreasureVault [1]\nEthereum Sepolia (11155111)\n0x1d9536...278b"]
+    subgraph Dest["Treasure Destinations (3 Playable Chains)"]
+        VaultBase["TreasureVault [0]\nBase Sepolia (84532)\n0x5ba548...39e7"]
+        VaultEth["TreasureVault [1]\nEthereum Sepolia (11155111)\n0x6673c5...f04b"]
+        VaultUni["TreasureVault [2]\nUnichain Sepolia (1301)\n0x1d9536...278b"]
         Stealth["One-Time Stealth\nTreasure Address"]
     end
 
@@ -65,39 +68,50 @@ flowchart LR
     Sys -->|"4. react(LogRecord)"| RSC
     RSC -->|"5a. requestCallbackV_1_0\nlandTreasure()"| Sys
     RSC -->|"5b. requestCallbackV_1_0\nsettleRound()"| Sys
-    Sys -->|"6a. Authenticated Callback"| VaultBase
-    Sys -->|"6a. Authenticated Callback"| VaultEth
-    Sys -.->|"Deployed Vault [2]"| VaultLasna
+    Sys -->|"6a. Authenticated Callback (500k)"| VaultBase
+    Sys -->|"6a. Authenticated Callback (850k)"| VaultEth
+    Sys -->|"6a. Authenticated Callback (500k)"| VaultUni
     VaultBase -.-> Stealth
     VaultEth -.-> Stealth
-    Sys -->|"6b. Authenticated Callback"| ProxyBase
+    VaultUni -.-> Stealth
+    Sys -->|"6b. Authenticated Callback (500k)"| ProxyBase
     ProxyBase -->|"settleRound(rsc, ...)"| Game
-    Player -->|"7. revealWinningBet + claimPayout\n(from fresh wallet)"| Game
+    Player -->|"7. revealWinningBet + claimPayout\n(via relayer)"| Game
 ```
 
 ### Reactive Omni Security & Design Highlights
 - **Omni API only** (no legacy `vmOnly` / `emit Callback` / `0x000...fffFfF`): inherits `AbstractReactive` + `AbstractCallback` from [`Reactive-Network/reactive-lib-omni`](https://github.com/Reactive-Network/reactive-lib-omni).
 - **Double callback authentication:** both `ChainSeekGame.settleRound` and `TreasureVault.landTreasure` enforce `onlyServiceProvider` (verifying `msg.sender == callbackProxy`) AND `onlyCallbackSender(reactiveSender_)` (verifying the proxy-injected first 160-bit argument equals the Lasna RSC address).
-- **Callback gas limits & storage packing:** `500,000` gas (`>= 100,000` minimum, leaving headroom after callback proxy overhead) and packed `TreasureVault.TreasureRecord` (3 storage slots).
+- **Configurable per-chain callback gas & single-slot vault storage:** `ChainSeekReactive` supports owner-settable per-destination gas limits (`setTreasureGasLimit`, `setSettleGasLimit`, bounded `100,000`–`900,000`) and in-place vault replacement (`updateDestination`). `TreasureVault` packs each landing into a single storage slot (`stealthRecipient`, `timestamp`, `blockNumber`, `landed`, `bountyPaid`), cutting Ethereum Sepolia's `landTreasure` gas well inside its `850,000` callback limit.
 - **Base Sepolia 200ms block safety:** `revealDeadline` uses `block.timestamp` rather than block counts, and `retargetRound` prevents stuck rounds if the 256-block `blockhash` window elapses before `closeRound`.
 
 ---
 
-## Live Testnet Deployment (Verified On-Chain)
+## Live Testnet Deployment (v2 — Verified On-Chain)
 
-Deployed `2026-11-30T04:14:05Z` from testnet deployer [`0x1B3A608e0C2b5D6EaE7eddF566EF4bB487baD78d`](https://sepolia.basescan.org/address/0x1B3A608e0C2b5D6EaE7eddF566EF4bB487baD78d) (full deployment manifest in [`deployments/testnet.json`](./deployments/testnet.json)).
+Deployed `2026-12-01T00:32:05Z` from testnet deployer [`0x1B3A608e0C2b5D6EaE7eddF566EF4bB487baD78d`](https://sepolia.basescan.org/address/0x1B3A608e0C2b5D6EaE7eddF566EF4bB487baD78d) (full deployment manifest including funding txs and superseded v1 addresses in [`deployments/testnet.json`](./deployments/testnet.json)).
 
-### Deployed Contract Addresses
+### Deployed Contract Addresses (v2)
 
 | Role | Network (Chain ID) | Contract | Address | Deploy / Config Tx |
 | --- | --- | --- | --- | --- |
-| **RSC Host** | Reactive Lasna (`5318007`) | `ChainSeekReactive` | [`0xcb3044e3a6148f98af250e4b451cb3846c9ca968`](https://lasna.reactscan.net/address/0xcb3044e3a6148f98af250e4b451cb3846c9ca968) | [Deploy](https://lasna.reactscan.net/tx/0x21c60c66574722c0f23d2fdf02826ed89bb494b3dbaee25b7f81872df1df62b3) · [Subscribe](https://lasna.reactscan.net/tx/0x1a772a7dd569cde6399b1baac46aec88f8810058b340be4b769c2f6983372f82) |
-| **Origin Game** | Base Sepolia (`84532`) | `ChainSeekGame` | [`0x0dcba69499b0c5ba821a124e2bb7828cde63d06b`](https://sepolia.basescan.org/address/0x0dcba69499b0c5ba821a124e2bb7828cde63d06b) | [Deploy](https://sepolia.basescan.org/tx/0xb132cf56a152208fb247a9baee014e65a638e1a4ae292157a7587c6ed9d1afbd) |
-| **Destination `[0]`** | Base Sepolia (`84532`) | `TreasureVault [0]` | [`0x0f4eec041c6a577d586a506b99fe476508fd91e4`](https://sepolia.basescan.org/address/0x0f4eec041c6a577d586a506b99fe476508fd91e4) | [Deploy](https://sepolia.basescan.org/tx/0xf2714539091d3311a3f16c963b43e83e8671e0eaa66aa91f60a6e825cb1873fc) |
-| **Destination `[1]`** | Ethereum Sepolia (`11155111`) | `TreasureVault [1]` | [`0x1d953612419e91f171b84ec3e211733b70b8278b`](https://sepolia.etherscan.io/address/0x1d953612419e91f171b84ec3e211733b70b8278b) | [Deploy](https://sepolia.etherscan.io/tx/0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba) |
-| **Destination `[3]`** | Unichain Sepolia (`1301`) | `TreasureVault [3]` | [`0x986a46e8318b8e72411851e20ced97d4a79debda`](https://sepolia.uniscan.xyz/address/0x986a46e8318b8e72411851e20ced97d4a79debda) | [Deploy](https://sepolia.uniscan.xyz/tx/0xa90bedf45f4b9b56674bf89c2fef0af74de423fb213713ca098a1f4ca1064603) · [depositTo](https://sepolia.uniscan.xyz/tx/0xa802dececf819409137e987f37f59d848fb1161ae70d16aac5f8707b8198bd0f) · [addDestination](https://lasna.reactscan.net/tx/0x6a3c43409cf1f0158a9230e06c437c804ff5c839c70c935f9d99854ff537be64) · [setDefaultNumChains(4)](https://sepolia.basescan.org/tx/0x597e781d7e287858dea386b1a2c41f4352cc789230ccf50dffc6db2f95722713) |
+| **RSC Host** | Reactive Lasna (`5318007`) | `ChainSeekReactive` | [`0xf9158925ceea7480f353c67811ba8a0cb4bfb867`](https://lasna.reactscan.net/address/0xf9158925ceea7480f353c67811ba8a0cb4bfb867) | [Deploy](https://lasna.reactscan.net/tx/0x8940109db3dbfeac6fc04c1320e6ff5249a3693265c91eb77334d260dde8cc58) · [Reserve 0.6 lREACT](https://lasna.reactscan.net/tx/0x29d17ae169dfce8a7655e2a31ec87c5aa16a5e764f7b8217727c55f908f18d75) · [Subscribe (3 dest)](https://lasna.reactscan.net/tx/0xf5027eacdb0cb4c9d8028134b717b0ca9fdd6cc33c1b16f259398d66b5087e13) |
+| **Origin Game** | Base Sepolia (`84532`) | `ChainSeekGame` (`defaultNumChains = 3`) | [`0xaad1425609b9c36c4886deeef90461ed056c02f8`](https://sepolia.basescan.org/address/0xaad1425609b9c36c4886deeef90461ed056c02f8) | [Deploy](https://sepolia.basescan.org/tx/0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a) · [depositTo 0.005 ETH](https://sepolia.basescan.org/tx/0x78077dc0f1d2373882bf68b0f3a11a0aa55af3d6259a73b2808d42db9e6e696b) |
+| **Destination `[0]`** | Base Sepolia (`84532`) | `TreasureVault [0]` | [`0x5ba5481a104ac0d5a482294f02ff066e273b39e7`](https://sepolia.basescan.org/address/0x5ba5481a104ac0d5a482294f02ff066e273b39e7) | [Deploy](https://sepolia.basescan.org/tx/0xed81a1c4295437665ceff40f6765771e63cb171057062651a753ca63508c442b) · [depositTo 0.004 ETH](https://sepolia.basescan.org/tx/0x2dd30111e6cf9be807a144af93d9f94a48402388bbab25f886b9b05d679c5cd6) |
+| **Destination `[1]`** | Ethereum Sepolia (`11155111`) | `TreasureVault [1]` | [`0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b`](https://sepolia.etherscan.io/address/0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b) | [Deploy](https://sepolia.etherscan.io/tx/0x5b9466de29513eca88652906c674bc4fca067b401c2b1606c421a28d6bfa2f3f) · [depositTo 0.002 ETH](https://sepolia.etherscan.io/tx/0x4ff510d459c34ac73e1e4c5703a647000e4f6afd7f0fa1f94b990709373ba2d7) · [setTreasureGasLimit 850k](https://lasna.reactscan.net/tx/0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b) |
+| **Destination `[2]`** | Unichain Sepolia (`1301`) | `TreasureVault [2]`\* | [`0x1d953612419e91f171b84ec3e211733b70b8278b`](https://sepolia.uniscan.xyz/address/0x1d953612419e91f171b84ec3e211733b70b8278b) | [Deploy](https://sepolia.uniscan.xyz/tx/0x2c80d832eb6383dad5795c72275eb0b788a1b70e1639afe887456c4257a9f74f) · [depositTo 0.003 ETH](https://sepolia.uniscan.xyz/tx/0xab9548a954c1d12fb9e4e381b7bb1295fb8b7f0d94247a6d9874b0c7c22dc322) |
 | **Gasless Relayer (EOA)** | Base Sepolia (`84532`) | `web/api/relay.ts` | [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55) | [Funding 0.01 ETH](https://sepolia.basescan.org/tx/0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f) |
-| **Legacy slot `[2]` (not a bet target)** | Reactive Lasna (`5318007`) | `TreasureVault [2]` | [`0x9feb83efb6a57f636348101739b359c9c8866194`](https://lasna.reactscan.net/address/0x9feb83efb6a57f636348101739b359c9c8866194) | [Deploy](https://lasna.reactscan.net/tx/0x5bc43a7d7e6f4d190218d60b0354feba3aea80f74c26e32a14c616076ecf2cf1) |
+
+\* *Note:* `0x1d953612419e91f171b84ec3e211733b70b8278b` on **Unichain Sepolia (`1301`)** happens to match the hex address of the superseded v1 **Ethereum Sepolia (`11155111`)** vault because `CREATE` is nonce-based. Always check the chain ID / explorer (`sepolia.uniscan.xyz` for v2 Unichain `1301`).
+
+### Callback Gas Limits (On-Chain, Owner-Settable)
+
+| Callback | Chain ID | Requested Gas | `eth_estimateGas` (from proxy) | Observed Live Gas Used |
+| --- | --- | --- | --- | --- |
+| Base Sepolia `landTreasure` | `84532` | `500,000` | `91,132` | `129,587` (v2 Round #1) |
+| Ethereum Sepolia `landTreasure` | `11155111` | `850,000` | `344,582` | `390,607` (v2 Rounds #2 & #3) |
+| Unichain Sepolia `landTreasure` | `1301` | `500,000` | `91,132` | — *(not yet rolled)* |
+| Base Sepolia `settleRound` | `84532` | `500,000` | — | `162,914` (v2 Round #3) |
 
 ### Canonical Infrastructure Used
 
@@ -120,65 +134,60 @@ Unichain Sepolia funding (Relay testnets does not support chain `1301`, so it we
 - **Base Sepolia → Ethereum Sepolia, 0.03 ETH (Relay):** [source](https://sepolia.basescan.org/tx/0xd4df2c8da6f5af288dfac6a155d6df5c4031a6fadae918fa911c8171feaaf442) · [fill](https://sepolia.etherscan.io/tx/0x3e273f9b68f3e3f9ee550d1d2a8291dcdf42906847da149c918da8a898d99666)
 - **Ethereum Sepolia → Unichain Sepolia, 0.025 ETH (L1StandardBridge `0xea58fcA6849d79EAd1f26608855c2D6407d54Ce2`):** [L1 deposit](https://sepolia.etherscan.io/tx/0xb60c87bb583a9abd8a301f4baf81b884a50ebbe2879e9a14c5598073ccebc5a7) · [L2 credit](https://sepolia.uniscan.xyz/tx/0x8c5d86cc00a45786221381b37bb18babfe989a2632899072837af99104b46441)
 
-### Known issue: Ethereum Sepolia beacon runs out of callback gas
-The RSC's `TREASURE_CALLBACK_GAS_LIMIT` is a fixed `500,000`. Under Ethereum Sepolia's current gas pricing, `landTreasure` needs about 383k–778k gas (`eth_estimateGas` from the callback proxy), but the proxy forwards only about 253k to the vault. Round #3's callback ([`0xfd160da6…5105`](https://sepolia.etherscan.io/tx/0xfd160da6c348e8c9f183069cdb6834f808adbf73462f91d9368ec16044da5105)) was delivered and failed with out-of-gas (`CallbackFailure`). The round still settled through the separate `settleRound` callback on Base Sepolia, and the winner was paid. Base Sepolia and Unichain Sepolia need about 142k–151k and fit. Fixing it needs a redeployed RSC, which was not done.
+---
+
+## Latest Clean Live Loops (v2 Game `0xaad14256…02f8`, Gasless Relayer)
+
+Three consecutive full relayed rounds ran on the v2 3-chain game through the **production** relayer `https://chainseek.vercel.app/api/relay` (`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`). **Every Reactive callback (`landTreasure` and `settleRound`) succeeded with zero OOG and zero `CallbackFailure`** (full traces in [`deployments/testnet-loop.json`](./deployments/testnet-loop.json)):
+
+- **v2 Round #1 (`v2-1`):** landed on `[0] Base Sepolia (84532)` · `~2s` loop latency · `landTreasure` succeeded ([`0x75cbe989…fa201739`](https://sepolia.basescan.org/tx/0x75cbe98929f1e4f5a441da18736570c1f93a49576731e34bd97df736fa201739), `129,587` gas, `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer.
+- **v2 Round #2 (`v2-2`):** landed on `[1] Ethereum Sepolia (11155111)` · `~1s` loop latency · `landTreasure` succeeded ([`0xbf889ad9…93abddb3e`](https://sepolia.etherscan.io/tx/0xbf889ad98026a12bac9ee33f45de30089701f6d6c8bc31f34bf841093abddb3e), `390,607` gas, `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer.
+- **v2 Round #3 (`v2-3`, featured on `/proof`):** landed on `[1] Ethereum Sepolia (11155111)` · `~1s` loop latency · `landTreasure` succeeded ([`0xa067d118…77de4fe2`](https://sepolia.etherscan.io/tx/0xa067d11883b9c34e9ec94a8b523d0b83509b44d11a9eba95491eb26677de4fe2), `390,607` gas, `0.00001 ETH` stealth beacon landed) · `+0.0015 ETH` claimed via relayer.
+- *Unichain Sepolia (`1301`)* did not roll during these 3 rounds (`seed % 3` rolled `0, 1, 1`); its v2 vault (`0x1d953612419e91f171b84ec3e211733b70b8278b` on chain `1301`) is registered at index `[2]`, funded (`0.003 + 0.0005 ETH`), and estimates `91,132` gas against its `500,000` limit.
+
+### Featured Clean Round: v2 Round #3 (`2026-12-01T00:48:36Z`)
+
+- **Game / RSC:** `0xaad1425609b9c36c4886deeef90461ed056c02f8` (Base Sepolia `84532`) / `0xf9158925ceea7480f353c67811ba8a0cb4bfb867` (Reactive Lasna `5318007`)
+- **Winning chain:** `[1] Ethereum Sepolia (11155111)` · `numChains = 3` · settle latency `~1s`
+- **One-time stealth treasure address:** [`0xb9F4a4c16cdc35E84Ac49D7F268FB1385bcC8a7f`](https://sepolia.etherscan.io/address/0xb9F4a4c16cdc35E84Ac49D7F268FB1385bcC8a7f) (`0.00001 ETH` beacon landed)
+- **Winner payout:** `+0.0015 ETH` to fresh recipient [`0x7e3048fD97F5c293ab89C37E5eC56a302db835AF`](https://sepolia.basescan.org/address/0x7e3048fD97F5c293ab89C37E5eC56a302db835AF)
+
+| Step | Action | Network | Tx | `from` | Sender |
+| --- | --- | --- | --- | --- | --- |
+| 01 | `openRound` | Base Sepolia (`84532`) | [`0x7fdf9eac…3aebd6f98`](https://sepolia.basescan.org/tx/0x7fdf9eaca51609181bfc62a576b3ab9572d39c4098ab4d30f7723473aebd6f98) | `0x1b3a…d78d` | owner |
+| 02a | `joinRound` (pick `[0]` Base) | Base Sepolia (`84532`) | [`0x4ba99d18…fccf2741`](https://sepolia.basescan.org/tx/0x4ba99d180c2421de1b3ea66309f11b1c3997e3ed9c21f7e9ecf7fd94fccf2741) | `0x4a8a…cc66` | player wallet |
+| 02b | `joinRound` (pick `[1]` Eth) | Base Sepolia (`84532`) | [`0x84941054…e8af4feb`](https://sepolia.basescan.org/tx/0x8494105431626394e7e780d2b13345929954a0417a5df295d657fd1be8af4feb) | `0x503a…1cd4` | player wallet |
+| 02c | `joinRound` (pick `[2]` Uni) | Base Sepolia (`84532`) | [`0x81458dc8…8845c69a2`](https://sepolia.basescan.org/tx/0x81458dc8a294ec4a8af8793b956f4abdef905f45c2fc53a82c059578845c69a2) | `0xe2c2…fa5e` | player wallet |
+| 03a | `submitSealedBet` (`344,874` gas) | Base Sepolia (`84532`) | [`0xd940e945…cd8feece`](https://sepolia.basescan.org/tx/0xd940e945e5a96bcbf45f6a9b77d478df35688327c1836ba2499eefcbcd8feece) | `0x7b45…8e55` | **relayer** |
+| 03b | `submitSealedBet` (`327,762` gas) | Base Sepolia (`84532`) | [`0xfe71fcb8…fc521ca3`](https://sepolia.basescan.org/tx/0xfe71fcb810a5f5e3639e093ae520fd766544387bb580dd7271d99100fc521ca3) | `0x7b45…8e55` | **relayer** |
+| 03c | `submitSealedBet` (`327,750` gas) | Base Sepolia (`84532`) | [`0x7f02410d…de3d902`](https://sepolia.basescan.org/tx/0x7f02410d9422fc9a4dcaa4f09e48aa97bda2407cee2355b2e48ac947ade3d902) | `0x7b45…8e55` | **relayer** |
+| 04 | `closeRound` (`RoundClosed`) | Base Sepolia (`84532`) | [`0x86116214…2f5c461f`](https://sepolia.basescan.org/tx/0x86116214f2430fdcb262c233347475d315f6f8b0f449406af92dcd912f5c461f) | `0x1b3a…d78d` | owner |
+| 05 | `ChainSeekReactive.react()` | Reactive Lasna (`5318007`) | [`0x37a82362…66b52293`](https://lasna.reactscan.net/tx/0x37a82362b0d2bf1aaee4f823c16eb2d046d7efc90f2755c625a13ff966b52293) | — | Reactive |
+| 06a | `TreasureVault.landTreasure()` | Ethereum Sepolia (`11155111`) | [`0xa067d118…77de4fe2`](https://sepolia.etherscan.io/tx/0xa067d11883b9c34e9ec94a8b523d0b83509b44d11a9eba95491eb26677de4fe2) | — | Reactive (`status 0x1`, `0.00001 ETH` beacon) |
+| 06b | `ChainSeekGame.settleRound()` | Base Sepolia (`84532`) | [`0x4ac6049d…5de4e930`](https://sepolia.basescan.org/tx/0x4ac6049d1a4eaa187c4b5a31c955fccc5512dcf4764a63f5d789a2885de4e930) | — | Reactive (`status 0x1`) |
+| 07 | `revealWinningBet` | Base Sepolia (`84532`) | [`0x2a493928…d3bd7a274`](https://sepolia.basescan.org/tx/0x2a49392875d9a7fec534ecdd284cfc326c3cfac95f6c35d2280c2c7d3bd7a274) | `0x7b45…8e55` | **relayer** |
+| 08 | `finalizeRound` | Base Sepolia (`84532`) | [`0xbf244596…5a0c7c45`](https://sepolia.basescan.org/tx/0xbf244596126f1da929e5bd65365a29f6b3b6fcf5b2520c78f5e68f865a0c7c45) | `0x1b3a…d78d` | owner |
+| 09 | `claimPayout` | Base Sepolia (`84532`) | [`0x5fddd0f8…931dfb6b`](https://sepolia.basescan.org/tx/0x5fddd0f8deeafc5c68ceb9fd4a75aba6318e7e1fd161846f184e342d931dfb6b) | `0x7b45…8e55` | **relayer** |
 
 ---
 
-## Latest Live Loop (Round #6, gasless relayer, Verified On-Chain)
+## Historical v1 Deployment (Superseded — Rounds #2–#6)
 
-Completed `2026-12-01T00:13:06.962Z` through the **production** relayer `https://chainseek.vercel.app/api/relay`. **Join from player wallets; bet, reveal, and claim from the relayer** [`0x7B4562454cfecD2AA92AC45636CFDdf04f168E55`](https://sepolia.basescan.org/address/0x7B4562454cfecD2AA92AC45636CFDdf04f168E55). `from` values were read back on-chain.
-- **Winning chain:** `[1] Ethereum Sepolia (11155111)` · `numChains = 4` · settle latency ~1s
-- **Payout:** `+0.0045 ETH` (this round's pot plus the Round #4 and #5 rollovers) to fresh recipient [`0x7B8EaDEf3148852Db727c37475dFEA7EB828f99a`](https://sepolia.basescan.org/address/0x7B8EaDEf3148852Db727c37475dFEA7EB828f99a)
-- **Beacon:** the Ethereum Sepolia `landTreasure` callback was delivered but ran out of gas (known issue above); settlement and payout were unaffected.
-- **Rounds #4 and #5** (also relayed bets) both landed on the legacy Lasna slot `[2]`, so they had no winner and rolled over. No round has landed on Unichain Sepolia yet; its vault is registered and funded, and its callback needs about 142k gas, inside the limit.
+Rounds `#2`–`#6` ran on the initial v1 deployment (preserved in `deployments/testnet.json#legacyV1` and `deployments/testnet-loop.json`). The v1 RSC had a 4-slot append-only destination array including a non-bettable Lasna slot `[2]` (which caused Rounds #4 and #5 to roll over) and a fixed 500k callback gas (which caused Ethereum Sepolia `landTreasure` to OOG in Rounds #3 and #6). Redeploying v2 resolved both issues permanently.
 
-| Step | Tx | `from` | Sender |
-| --- | --- | --- | --- |
-| `openRound` | [`0xb1106101…b79d1e64`](https://sepolia.basescan.org/tx/0xb11061016cc0c978f45429f46129c0643921b5361406211afef22491b79d1e64) | `0x1b3a…d78d` | owner |
-| `joinRound` | [`0x280f1bda…f44ae292`](https://sepolia.basescan.org/tx/0x280f1bda18a1a971bc771bad07aea9c52c0de0317b58c8d9ead7a517f44ae292) | `0x6f1b…3e3b` | player wallet |
-| `joinRound` | [`0xda8d8225…7336a1b3`](https://sepolia.basescan.org/tx/0xda8d8225ff43e2710507c0889c9b2bb2e9f6afba3929b1ceb75bbed67336a1b3) | `0xfbda…e848` | player wallet |
-| `joinRound` | [`0xaca2d36f…04d05219`](https://sepolia.basescan.org/tx/0xaca2d36fff55b746a5f09b78ff392cc96c6a3561172d78961bf4917204d05219) | `0x987b…3718` | player wallet |
-| `submitSealedBet` | [`0xb6e53e6e…eb5d9a36`](https://sepolia.basescan.org/tx/0xb6e53e6e6f1ca35fcb236bdc4e8414bf35f2b2b46acf6f90e1404b29eb5d9a36) | `0x7b45…8e55` | **relayer** |
-| `submitSealedBet` | [`0xed308567…78071ca1`](https://sepolia.basescan.org/tx/0xed30856734273559360f39049c06ca8c6c26d27095cb654a5430756878071ca1) | `0x7b45…8e55` | **relayer** |
-| `submitSealedBet` | [`0x9fb37353…57c1c4ea`](https://sepolia.basescan.org/tx/0x9fb3735362b0d27742b3ebfc469a6575bfa4c3d41e34e912d6c1ed0c57c1c4ea) | `0x7b45…8e55` | **relayer** |
-| `closeRound` | [`0xa4c4fdb0…9bf8fa67`](https://sepolia.basescan.org/tx/0xa4c4fdb0fe7d902d70c8709ef818a2729a865136c3103e5259e72fb79bf8fa67) | `0x1b3a…d78d` | owner |
-| `ChainSeekReactive.react()` | [`0x68da2df9…56150d98`](https://lasna.reactscan.net/tx/0x68da2df9637ef2c124b356207c604c23f982c02303911f0b705e5ecc56150d98) | — | Reactive |
-| `landTreasure callback (Eth Sepolia, failed: out of gas)` | [`0xdbd0398d…98ceab7d`](https://sepolia.etherscan.io/tx/0xdbd0398d7ffd42e15337331f64880f42bb5acb82819b080ad57c2d8598ceab7d) | — | Reactive |
-| `settleRound callback` | [`0xa0bffc35…5924a22d`](https://sepolia.basescan.org/tx/0xa0bffc3563d2a2f14d51738d8aeba357e4f1f556d7c6d397c2803ac45924a22d) | — | Reactive |
-| `revealWinningBet` | [`0x74e90564…a89c0612`](https://sepolia.basescan.org/tx/0x74e905641062503a4922d2d368c47255d645cb932966f929df2c44d0a89c0612) | `0x7b45…8e55` | **relayer** |
-| `finalizeRound` | [`0xe25d535d…95e7cdb3`](https://sepolia.basescan.org/tx/0xe25d535d1d2b4ff6d2fbbb7767e7cf65aa7644f07397aa2b2d119e3495e7cdb3) | `0x1b3a…d78d` | owner |
-| `claimPayout` | [`0x0fcc98d0…b5c0fc56`](https://sepolia.basescan.org/tx/0x0fcc98d0a3800e728d0c16c4850c69ec987c303941c845b04dafbe92b5c0fc56) | `0x7b45…8e55` | **relayer** |
+<details>
+<summary>Superseded v1 Contract Addresses</summary>
 
----
+| Contract | Network (Chain ID) | Address |
+| --- | --- | --- |
+| `ChainSeekReactive` (v1) | Reactive Lasna (`5318007`) | [`0xcb3044e3a6148f98af250e4b451cb3846c9ca968`](https://lasna.reactscan.net/address/0xcb3044e3a6148f98af250e4b451cb3846c9ca968) |
+| `ChainSeekGame` (v1) | Base Sepolia (`84532`) | [`0x0dcba69499b0c5ba821a124e2bb7828cde63d06b`](https://sepolia.basescan.org/address/0x0dcba69499b0c5ba821a124e2bb7828cde63d06b) |
+| `TreasureVault [0]` (v1) | Base Sepolia (`84532`) | [`0x0f4eec041c6a577d586a506b99fe476508fd91e4`](https://sepolia.basescan.org/address/0x0f4eec041c6a577d586a506b99fe476508fd91e4) |
+| `TreasureVault [1]` (v1) | Ethereum Sepolia (`11155111`) | [`0x1d953612419e91f171b84ec3e211733b70b8278b`](https://sepolia.etherscan.io/address/0x1d953612419e91f171b84ec3e211733b70b8278b) |
+| `TreasureVault [2]` (v1, Lasna slot) | Reactive Lasna (`5318007`) | [`0x9feb83efb6a57f636348101739b359c9c8866194`](https://lasna.reactscan.net/address/0x9feb83efb6a57f636348101739b359c9c8866194) |
+| `TreasureVault [3]` (v1) | Unichain Sepolia (`1301`) | [`0x986a46e8318b8e72411851e20ced97d4a79debda`](https://sepolia.uniscan.xyz/address/0x986a46e8318b8e72411851e20ced97d4a79debda) |
 
-## Earlier Live Loop (Round #2 — Verified On-Chain)
-
-Completed `2026-11-30T04:27:35Z` (full trace saved in [`deployments/testnet-loop.json`](./deployments/testnet-loop.json)):
-- **Winning Chain:** `[0] Base Sepolia (84532)` · **Reactive Loop Latency:** `~2 seconds` (`RoundClosed` → Lasna `react()` → destination + settle callbacks)
-- **One-Time Stealth Treasure Address:** [`0xca3f4B07f5DA96010BE34f74e06efe4B3A521198`](https://sepolia.basescan.org/address/0xca3f4B07f5DA96010BE34f74e06efe4B3A521198) (`0.00001 ETH` stealth beacon landed)
-- **4 Distinct Unlinkable Wallets for Winner:**
-  - Depositor: `0xE2b39882b20FaA61B333989BA8ce4E4c9669bD5b`
-  - ZK Proof Relayer: `0xC24d3f3d0487355eD9f1200d754a127D1Fa2468c`
-  - Revealer: `0x1bEf78D84221Ba78A7747773746bdC15F0666F44`
-  - Payout Recipient: `0x83307A185f3e7798B2cAF4F5DE6aec37Aca6BD30` (`+0.001 ETH`)
-
-### Live Full-Loop Transaction Table
-
-| Step | Action | Network | Tx Hash & Explorer Link | Notes |
-| --- | --- | --- | --- | --- |
-| 1 | `openRound` | Base Sepolia (`84532`) | [`0xd0547a3d...ef9486f8`](https://sepolia.basescan.org/tx/0xd0547a3d73384b78e3c7f2624292fc5f5db27f0760da464d9a7cc433ef9486f8) | Opens Round #2 (ZK mode enabled, 2 active chains) |
-| 2a | `joinRound` (Player 0) | Base Sepolia (`84532`) | [`0x351cf766...cab49db5`](https://sepolia.basescan.org/tx/0x351cf766d419f45a4fd1b9ecb5b2d7ce8ee4707cb7aa2bfd54f10456cab49db5) | `0.0005 ETH` + Semaphore commitment from `0xE2b3...bD5b` |
-| 2b | `joinRound` (Player 1) | Base Sepolia (`84532`) | [`0x21f0a3f6...eae6fb65`](https://sepolia.basescan.org/tx/0x21f0a3f668760015596628e97b90c175b00a60f8e7cd4189226b5112eae6fb65) | `0.0005 ETH` + Semaphore commitment from `0xE1b9...5697` |
-| 3a | `submitSealedBet` (Winner) | Base Sepolia (`84532`) | [`0xdf64ba36...c913762`](https://sepolia.basescan.org/tx/0xdf64ba365ff63b8c89beed37097ff7bca721061ce8ecf0e4787eeda85c913762) | Real Groth16 proof via relayer `0xC24d...468c` (`491ms`, `344,850` gas) |
-| 3b | `submitSealedBet` (Player 1) | Base Sepolia (`84532`) | [`0xd1ff0f3a...38328f0`](https://sepolia.basescan.org/tx/0xd1ff0f3a687a6d7870875573e05345b368ffb9bf50e1d26b9b9f236bc38328f0) | Real Groth16 proof via relayer `0xC24d...468c` (`199ms`, `327,786` gas) |
-| 4 | `closeRound` (**Origin `RoundClosed`**) | Base Sepolia (`84532`) | [`0x65fa1d9a...99949c7e`](https://sepolia.basescan.org/tx/0x65fa1d9a8fa2867e482165508413d2fded8c420150d0a8994acff01999949c7e) | Emits `RoundClosed(2, seed, ...)` |
-| 5 | **`ChainSeekReactive.react()`** | Reactive Lasna (`5318007`) | [`0xa111dc1b...1a19e4bb`](https://lasna.reactscan.net/tx/0xa111dc1b935a1fb5d3f18ece027d330779aa7c9fa38a085f36cbd5f41a19e4bb) | Autonomous Omni reaction dispatching `landTreasure` + `settleRound` |
-| 6a | **`TreasureVault.landTreasure()`** callback | Base Sepolia (`84532`) | [`0x81921f6a...b4d4c1b8`](https://sepolia.basescan.org/tx/0x81921f6a018e1ea47ebb0f41a15fdc995e8b610e143593705f1d35c6b4d4c1b8) | Drops `0.00001 ETH` beacon to stealth `0xca3f...1198` |
-| 6b | **`ChainSeekGame.settleRound()`** callback | Base Sepolia (`84532`) | [`0xe079a464...bacd1a7b`](https://sepolia.basescan.org/tx/0xe079a46479e3da4f8268d1b6ee4d05f2dc4d55b56e817e4eb3fc21c8bacd1a7b) | Settles Round #2, starts timestamp reveal window |
-| 7 | `revealWinningBet` | Base Sepolia (`84532`) | [`0x4392b6ad...57dcfd08`](https://sepolia.basescan.org/tx/0x4392b6ad2b90478d0aba46ea059bb533549c355fa83c815ddcb879fb57dcfd08) | Submitted by unrelated revealer `0x1bEf...6F44` |
-| 8 | `finalizeRound` | Base Sepolia (`84532`) | [`0xae651d2f...1a9e9026`](https://sepolia.basescan.org/tx/0xae651d2fab4694634bcf64d491d508b602ccdb66a8a7ab1cf498cc1b1a9e9026) | Locks winner count & computes payout share |
-| 9 | `claimPayout` | Base Sepolia (`84532`) | [`0x0bb7548b...3c5c3edb5`](https://sepolia.basescan.org/tx/0x0bb7548b6aff60d02b2b90d69421abb1fd10c90c6046dd4d246f38f3c5c3edb5) | Pays `+0.001 ETH` to fresh `0x8330...BD30` |
+</details>
 
 ---
 
@@ -190,12 +199,12 @@ The ChainSeek frontend (`https://chainseek.vercel.app`) is a path-routed multi-p
 | --- | --- |
 | `/` | Quiet minimal landing hero, live round stats strip, and 3 quick tiles linking to docs |
 | `/play` | Step-by-step Play Arena (`Connect → Join → Bet → Claim`, `RoundTimeline`, and `PlayConsole`) |
-| `/proof` | Compact on-chain evidence table for the latest relayed round, with `from` addresses and explorer links |
+| `/proof` | Compact on-chain evidence table for the latest clean relayed round, with `from` addresses and explorer links |
 | `/docs` | Documentation overview, lore, and section TOC (sticky sidebar + mobile nav) |
 | `/docs/how-it-works` | Detailed four-beat walkthrough (Join → Seal → Throw → Claim) |
 | `/docs/privacy` | Semaphore v4 Groth16 proving, nullifiers, unlinkable payouts, commit-reveal fallback, and honest limits |
-| `/docs/chains` | Chain roles and explorer reference (Base Sepolia, Ethereum Sepolia, Unichain Sepolia, Reactive Lasna oracle) |
-| `/docs/contracts` | Live testnet contract addresses, canonical infra, the gasless relayer, and the latest live round's Proof of Loop |
+| `/docs/chains` | Chain roles, per-chain callback gas limits, and explorer reference (Base Sepolia, Ethereum Sepolia, Unichain Sepolia, Reactive Lasna oracle) |
+| `/docs/contracts` | Live v2 testnet contract addresses, callback gas table, canonical infra, the gasless relayer, latest clean Proof of Loop, and superseded v1 history |
 | `/docs/mainnet` | Mainnet Roadmap: a plan, not a live product (phases, possible Reactive mainnet destinations, hardening, risks) |
 | `/docs/faq` | Short practical Q&A (testnets, sealed bets, losing picks, Sandbox vs Live) |
 | `/chains` | Redirects (`replace`) → `/docs/chains` |
@@ -252,34 +261,29 @@ cd contracts
 forge install Reactive-Network/reactive-lib-omni --no-git
 forge test -vv
 ```
-This runs **9/9 tests**, including `ChainSeekRealZKTest` which deploys the real `SemaphoreVerifier` + `PoseidonT3` + `Semaphore` contracts and verifies real BN254 Groth16 proofs on-chain.
+This runs **13/13 tests**, including `ChainSeekRealZKTest` (which deploys the real `SemaphoreVerifier` + `PoseidonT3` + `Semaphore` contracts and verifies real BN254 Groth16 proofs on-chain) and callback gas/destination tests.
 
 ### 2. Run the one-command local end-to-end Anvil demo
 ```bash
 npm run demo:local
 ```
 
-### 3. Deploy & run a fresh live testnet loop (Base Sepolia + Ethereum Sepolia + Reactive Lasna)
-1. Fund a fresh testnet wallet with Base Sepolia ETH and Ethereum Sepolia ETH (or bridge `<= 0.05` Base Sepolia ETH to Ethereum Sepolia via `node scripts/bridge-relay-sepolia.mjs 0.05`).
+### 3. Deploy & run a fresh live testnet loop (Base Sepolia + Ethereum Sepolia + Unichain Sepolia + Reactive Lasna)
+1. Fund a fresh testnet wallet with Base Sepolia ETH, Ethereum Sepolia ETH, and Unichain Sepolia ETH.
 2. Convert `0.05–0.15 ETH` to lREACT on Reactive Lasna:
    ```bash
    WALLET_ENV=/path/to/chainseek-wallet.env node scripts/fund-lreact.mjs --chain base --amount 0.05
    ```
-3. Deploy all contracts in Reactive Omni's 4-step order & fund callback reserves:
+3. Deploy the 3-chain v2 contracts in Reactive Omni's 4-step order, fund callback reserves, and set per-chain gas limits:
    ```bash
-   WALLET_ENV=/path/to/chainseek-wallet.env npm run deploy:testnet
+   WALLET_ENV=/path/to/chainseek-wallet.env node scripts/redeploy-3chain.mjs
    ```
 4. Execute one full live cross-chain ZK loop (prints all explorer links). Add `--relay <url>` to send bet/reveal/claim through the HTTP relayer:
    ```bash
-   WALLET_ENV=/path/to/chainseek-wallet.env npm run demo:testnet
    WALLET_ENV=/path/to/chainseek-wallet.env node scripts/demo-testnet.mjs --relay https://chainseek.vercel.app/api/relay
    node scripts/sync-proof-of-loop.mjs   # regenerate the /proof data from deployments/testnet-loop.json
    ```
-5. Add another Reactive testnet destination to the live deployment (deploy vault, fund reserves, `addDestination`, `setDefaultNumChains`):
-   ```bash
-   WALLET_ENV=/path/to/chainseek-wallet.env node scripts/add-destination.mjs --chain 1301
-   ```
-6. The relayer needs `RELAYER_PRIVATE_KEY` as a **server-only** Vercel env var (never `VITE_`-prefixed).
+5. The relayer needs `RELAYER_PRIVATE_KEY` as a **server-only** Vercel env var (never `VITE_`-prefixed).
 
 ### 4. Run the Web UI locally
 ```bash

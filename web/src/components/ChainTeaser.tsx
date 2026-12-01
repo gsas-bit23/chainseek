@@ -29,7 +29,7 @@ const TEASER_ITEMS = [
     name: "Unichain Sepolia",
     chainId: "1301",
     role: "Cross-Chain Target",
-    summary: "Hosts TreasureVault [3] behind Unichain's Reactive callback proxy.",
+    summary: "Hosts TreasureVault [2] behind Unichain's Reactive callback proxy.",
   },
   {
     index: "ORACLE",

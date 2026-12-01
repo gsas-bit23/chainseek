@@ -20,15 +20,13 @@ export interface TargetChainInfo {
   explorerBase: string;
   angleDeg: number;
   role: string;
-  vaultKey: "vaultBase" | "vaultEth" | "vaultLasna" | "vaultUnichain";
-  /**
-   * False for the legacy Reactive Lasna slot [2]. The live RSC destination array is append-only
-   * ([0] Base Sepolia, [1] Ethereum Sepolia, [2] Reactive Lasna, [3] Unichain Sepolia), so the index stays
-   * reserved, but Lasna is never offered as a bet. A round landing on [2] has no winner and rolls over.
-   */
-  bettable: boolean;
+  vaultKey: "vaultBase" | "vaultEth" | "vaultUnichain";
 }
 
+/**
+ * The live RSC's destination array, in index order. Exactly three playable chains: the RSC picks
+ * `seed % 3`, so every round lands on a chain someone can bet on. Reactive Lasna hosts the RSC only.
+ */
 export const TARGET_CHAINS: TargetChainInfo[] = [
   {
     idx: 0,
@@ -41,7 +39,6 @@ export const TARGET_CHAINS: TargetChainInfo[] = [
     angleDeg: -90,
     role: "Origin + Destination [0]",
     vaultKey: "vaultBase",
-    bettable: true,
   },
   {
     idx: 1,
@@ -54,23 +51,9 @@ export const TARGET_CHAINS: TargetChainInfo[] = [
     angleDeg: 30,
     role: "Destination [1]",
     vaultKey: "vaultEth",
-    bettable: true,
   },
   {
     idx: 2,
-    chainId: 5318007,
-    name: "Reactive Lasna",
-    shortName: "LASNA",
-    color: "#10b981",
-    callbackProxy: "0x8888888888888888888888888888888888888888",
-    explorerBase: "https://lasna.reactscan.net",
-    angleDeg: 90,
-    role: "RSC Host · legacy slot [2] (not a bet target)",
-    vaultKey: "vaultLasna",
-    bettable: false,
-  },
-  {
-    idx: 3,
     chainId: 1301,
     name: "Unichain Sepolia",
     shortName: "UNICHAIN",
@@ -78,22 +61,50 @@ export const TARGET_CHAINS: TargetChainInfo[] = [
     callbackProxy: "0x775c9B990ADe401060B78D0e98684eEf8d2466C1",
     explorerBase: "https://sepolia.uniscan.xyz",
     angleDeg: 150,
-    role: "Destination [3]",
+    role: "Destination [2]",
     vaultKey: "vaultUnichain",
-    bettable: true,
   },
 ];
 
-/** Chains a player can bet on (RSC index order preserved; excludes the legacy Lasna slot). */
-export const PLAYABLE_CHAINS: TargetChainInfo[] = TARGET_CHAINS.filter((c) => c.bettable);
+/** Chains a player can bet on: all three RSC destinations. */
+export const PLAYABLE_CHAINS: TargetChainInfo[] = TARGET_CHAINS;
 
-/** numChains on the live game: the full RSC destination count, including the legacy Lasna slot. */
+/** numChains on the live game (= RSC destination count). */
 export const LIVE_NUM_CHAINS = TARGET_CHAINS.length;
 
+/** Reactive Lasna hosts ChainSeekReactive; it is not a destination. */
+export const RSC_HOST = {
+  chainId: 5318007,
+  name: "Reactive Lasna",
+  shortName: "LASNA",
+  color: "#10b981",
+  systemContract: "0x8888888888888888888888888888888888888888",
+  explorerBase: "https://lasna.reactscan.net",
+};
+
+const EXPLORER_BY_CHAIN: Record<number, string> = {
+  ...Object.fromEntries(TARGET_CHAINS.map((t) => [t.chainId, t.explorerBase])),
+  [RSC_HOST.chainId]: RSC_HOST.explorerBase,
+};
+
 export function explorerTx(chainId: number, hash: string): string {
-  const c = TARGET_CHAINS.find((t) => t.chainId === chainId);
-  return `${c?.explorerBase ?? "https://sepolia.basescan.org"}/tx/${hash}`;
+  return `${EXPLORER_BY_CHAIN[chainId] ?? "https://sepolia.basescan.org"}/tx/${hash}`;
 }
+
+/**
+ * Per-destination landTreasure callback gas requested by the live RSC (owner-settable on-chain via
+ * setTreasureGasLimit), with the live eth_estimateGas from each callback proxy at deploy time.
+ */
+export const CALLBACK_GAS = {
+  settleRound: 500_000,
+  landTreasure: {
+    84532: { limit: 500_000, estimate: 91_132 },
+    11155111: { limit: 850_000, estimate: 344_582 },
+    1301: { limit: 500_000, estimate: 91_132 },
+  } as Record<number, { limit: number; estimate: number }>,
+  min: 100_000,
+  max: 900_000,
+};
 
 export const SEMAPHORE_V4_BASE_SEPOLIA = "0x8A1fd199516489B0Fb7153EB5f075cDAC83c693D";
 export const REACTIVE_SYSTEM_CONTRACT = "0x8888888888888888888888888888888888888888";
@@ -101,22 +112,32 @@ export const REACTIVE_SYSTEM_CONTRACT = "0x8888888888888888888888888888888888888
 export const DEPLOYED = {
   gameAddress:
     (import.meta.env.VITE_GAME_ADDRESS as string | undefined) ||
-    "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
+    "0xaad1425609b9c36c4886deeef90461ed056c02f8",
   rscAddress:
     (import.meta.env.VITE_RSC_ADDRESS as string | undefined) ||
-    "0xcb3044e3a6148f98af250e4b451cb3846c9ca968",
+    "0xf9158925ceea7480f353c67811ba8a0cb4bfb867",
   vaultBase:
     (import.meta.env.VITE_VAULT_BASE as string | undefined) ||
-    "0x0f4eec041c6a577d586a506b99fe476508fd91e4",
+    "0x5ba5481a104ac0d5a482294f02ff066e273b39e7",
   vaultEth:
     (import.meta.env.VITE_VAULT_ETH as string | undefined) ||
-    "0x1d953612419e91f171b84ec3e211733b70b8278b",
-  vaultLasna:
-    (import.meta.env.VITE_VAULT_LASNA as string | undefined) ||
-    "0x9feb83efb6a57f636348101739b359c9c8866194",
+    "0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b",
   vaultUnichain:
     (import.meta.env.VITE_VAULT_UNICHAIN as string | undefined) ||
-    "0x986a46e8318b8e72411851e20ced97d4a79debda",
+    "0x1d953612419e91f171b84ec3e211733b70b8278b",
+};
+
+/**
+ * Superseded v1 deployment (4-slot RSC with a legacy Lasna slot and a fixed 500k callback gas).
+ * Historical rounds #2–#6 ran on this game; kept for the record only.
+ */
+export const LEGACY_V1 = {
+  gameAddress: "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
+  rscAddress: "0xcb3044e3a6148f98af250e4b451cb3846c9ca968",
+  vaultBase: "0x0f4eec041c6a577d586a506b99fe476508fd91e4",
+  vaultEth: "0x1d953612419e91f171b84ec3e211733b70b8278b",
+  vaultLasna: "0x9feb83efb6a57f636348101739b359c9c8866194",
+  vaultUnichain: "0x986a46e8318b8e72411851e20ced97d4a79debda",
 };
 
 /**
@@ -128,7 +149,7 @@ export const RELAYER = {
   /** Public address of the dedicated relayer wallet (pays gas; never the joining wallet). */
   address: "0x7B4562454cfecD2AA92AC45636CFDdf04f168E55",
   /** The relayer only serves this game contract. */
-  gameAddress: "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
+  gameAddress: "0xaad1425609b9c36c4886deeef90461ed056c02f8",
 };
 
 export interface ProofOfLoopTx {
@@ -144,29 +165,29 @@ export interface ProofOfLoopTx {
   from?: string;
 }
 
-/** Generated by scripts/sync-proof-of-loop.mjs from deployments/testnet-loop.json (Round #6). Do not edit by hand. */
+/** Generated by scripts/sync-proof-of-loop.mjs from deployments/testnet-loop.json (Round #3). Do not edit by hand. */
 export const PROOF_OF_LOOP = {
-  roundId: 6,
-  completedAt: "2026-12-01T00:13:06Z",
+  roundId: 3,
+  completedAt: "2026-12-01T00:48:36Z",
   zkLevel: "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
   winningChainIdx: 1,
   winningChainName: "Ethereum Sepolia",
   winningChainId: 11155111,
   fullLoopSeconds: 1,
-  treasureStealth: "0xcba0AE0bE0c8E401B73EFeB2C540a2E10c6C5DcC",
-  treasureStealthUrl: "https://sepolia.etherscan.io/address/0xcba0AE0bE0c8E401B73EFeB2C540a2E10c6C5DcC",
-  stealthBountyETH: "0",
-  beaconNote: "callback delivered, beacon failed in vault",
+  treasureStealth: "0xb9F4a4c16cdc35E84Ac49D7F268FB1385bcC8a7f",
+  treasureStealthUrl: "https://sepolia.etherscan.io/address/0xb9F4a4c16cdc35E84Ac49D7F268FB1385bcC8a7f",
+  stealthBountyETH: "0.00001",
+  beaconNote: "0.00001 ETH beacon landed",
   fromCaption: "Join from player wallets, bet/reveal/claim from the relayer 0x7B45…8E55: 5 relayed txs, none sent by a joining wallet.",
-  payoutReceivedETH: "0.0045",
-  potETH: "0.0045",
+  payoutReceivedETH: "0.0015",
+  potETH: "0.0015",
   memberCount: 3,
-  lasnaReactUrl: "https://lasna.reactscan.net/tx/0x68da2df9637ef2c124b356207c604c23f982c02303911f0b705e5ecc56150d98",
-  summaryLine: "Verified Round #6: Lasna RSC reacted → treasure landed on Ethereum Sepolia; bet/reveal/claim sent by the gasless relayer.",
+  lasnaReactUrl: "https://lasna.reactscan.net/tx/0x37a82362b0d2bf1aaee4f823c16eb2d046d7efc90f2755c625a13ff966b52293",
+  summaryLine: "Verified Round #3: Lasna RSC reacted → treasure landed on Ethereum Sepolia; bet/reveal/claim sent by the gasless relayer.",
   unlinkableWallets: [
     {
       "role": "Depositor (Join)",
-      "address": "0xFBda78Dd84bd66d48D8bdf28c808F979b0ace848"
+      "address": "0x503a0b220a6193a83b610Bb43BD284Dbe72d1Cd4"
     },
     {
       "role": "Relayer (Bet)",
@@ -178,7 +199,7 @@ export const PROOF_OF_LOOP = {
     },
     {
       "role": "Payout Recipient",
-      "address": "0x7B8EaDEf3148852Db727c37475dFEA7EB828f99a"
+      "address": "0x7e3048fD97F5c293ab89C37E5eC56a302db835AF"
     }
   ],
   txs: [
@@ -187,9 +208,9 @@ export const PROOF_OF_LOOP = {
       "action": "openRound",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xb11061016cc0c978f45429f46129c0643921b5361406211afef22491b79d1e64",
-      "url": "https://sepolia.basescan.org/tx/0xb11061016cc0c978f45429f46129c0643921b5361406211afef22491b79d1e64",
-      "note": "Opens Round #6 (owner)",
+      "hash": "0x7fdf9eaca51609181bfc62a576b3ab9572d39c4098ab4d30f7723473aebd6f98",
+      "url": "https://sepolia.basescan.org/tx/0x7fdf9eaca51609181bfc62a576b3ab9572d39c4098ab4d30f7723473aebd6f98",
+      "note": "Opens Round #3 (owner)",
       "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
     },
     {
@@ -197,39 +218,39 @@ export const PROOF_OF_LOOP = {
       "action": "joinRound",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0x280f1bda18a1a971bc771bad07aea9c52c0de0317b58c8d9ead7a517f44ae292",
-      "url": "https://sepolia.basescan.org/tx/0x280f1bda18a1a971bc771bad07aea9c52c0de0317b58c8d9ead7a517f44ae292",
+      "hash": "0x4ba99d180c2421de1b3ea66309f11b1c3997e3ed9c21f7e9ecf7fd94fccf2741",
+      "url": "https://sepolia.basescan.org/tx/0x4ba99d180c2421de1b3ea66309f11b1c3997e3ed9c21f7e9ecf7fd94fccf2741",
       "note": "0.0005 ETH deposit from player wallet (sealed pick: Base Sepolia)",
-      "from": "0x6f1b52be0131a515453edfed394e579a43a83e3b"
+      "from": "0x4a8a58438d77db3d080ffd7c79898b45cfb4cc66"
     },
     {
       "step": "02b",
       "action": "joinRound",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xda8d8225ff43e2710507c0889c9b2bb2e9f6afba3929b1ceb75bbed67336a1b3",
-      "url": "https://sepolia.basescan.org/tx/0xda8d8225ff43e2710507c0889c9b2bb2e9f6afba3929b1ceb75bbed67336a1b3",
+      "hash": "0x8494105431626394e7e780d2b13345929954a0417a5df295d657fd1be8af4feb",
+      "url": "https://sepolia.basescan.org/tx/0x8494105431626394e7e780d2b13345929954a0417a5df295d657fd1be8af4feb",
       "note": "0.0005 ETH deposit from player wallet (sealed pick: Ethereum Sepolia)",
-      "from": "0xfbda78dd84bd66d48d8bdf28c808f979b0ace848"
+      "from": "0x503a0b220a6193a83b610bb43bd284dbe72d1cd4"
     },
     {
       "step": "02c",
       "action": "joinRound",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xaca2d36fff55b746a5f09b78ff392cc96c6a3561172d78961bf4917204d05219",
-      "url": "https://sepolia.basescan.org/tx/0xaca2d36fff55b746a5f09b78ff392cc96c6a3561172d78961bf4917204d05219",
+      "hash": "0x81458dc8a294ec4a8af8793b956f4abdef905f45c2fc53a82c059578845c69a2",
+      "url": "https://sepolia.basescan.org/tx/0x81458dc8a294ec4a8af8793b956f4abdef905f45c2fc53a82c059578845c69a2",
       "note": "0.0005 ETH deposit from player wallet (sealed pick: Unichain Sepolia)",
-      "from": "0x987b8c835a4dfee2c98f324035f642ec112a3718"
+      "from": "0xe2c2f730ec3c776a8ebbb81613ba51631a53fa5e"
     },
     {
       "step": "03a",
       "action": "submitSealedBet",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xb6e53e6e6f1ca35fcb236bdc4e8414bf35f2b2b46acf6f90e1404b29eb5d9a36",
-      "url": "https://sepolia.basescan.org/tx/0xb6e53e6e6f1ca35fcb236bdc4e8414bf35f2b2b46acf6f90e1404b29eb5d9a36",
-      "note": "Groth16 proof (480ms, 344,886 gas) via relayer",
+      "hash": "0xd940e945e5a96bcbf45f6a9b77d478df35688327c1836ba2499eefcbcd8feece",
+      "url": "https://sepolia.basescan.org/tx/0xd940e945e5a96bcbf45f6a9b77d478df35688327c1836ba2499eefcbcd8feece",
+      "note": "Groth16 proof (483ms, 344,874 gas) via relayer",
       "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
       "highlight": true
     },
@@ -238,9 +259,9 @@ export const PROOF_OF_LOOP = {
       "action": "submitSealedBet",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xed30856734273559360f39049c06ca8c6c26d27095cb654a5430756878071ca1",
-      "url": "https://sepolia.basescan.org/tx/0xed30856734273559360f39049c06ca8c6c26d27095cb654a5430756878071ca1",
-      "note": "Groth16 proof (204ms, 327,762 gas) via relayer",
+      "hash": "0xfe71fcb810a5f5e3639e093ae520fd766544387bb580dd7271d99100fc521ca3",
+      "url": "https://sepolia.basescan.org/tx/0xfe71fcb810a5f5e3639e093ae520fd766544387bb580dd7271d99100fc521ca3",
+      "note": "Groth16 proof (275ms, 327,762 gas) via relayer",
       "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
       "highlight": false
     },
@@ -249,9 +270,9 @@ export const PROOF_OF_LOOP = {
       "action": "submitSealedBet",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0x9fb3735362b0d27742b3ebfc469a6575bfa4c3d41e34e912d6c1ed0c57c1c4ea",
-      "url": "https://sepolia.basescan.org/tx/0x9fb3735362b0d27742b3ebfc469a6575bfa4c3d41e34e912d6c1ed0c57c1c4ea",
-      "note": "Groth16 proof (220ms, 327,774 gas) via relayer",
+      "hash": "0x7f02410d9422fc9a4dcaa4f09e48aa97bda2407cee2355b2e48ac947ade3d902",
+      "url": "https://sepolia.basescan.org/tx/0x7f02410d9422fc9a4dcaa4f09e48aa97bda2407cee2355b2e48ac947ade3d902",
+      "note": "Groth16 proof (190ms, 327,750 gas) via relayer",
       "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
       "highlight": false
     },
@@ -260,8 +281,8 @@ export const PROOF_OF_LOOP = {
       "action": "closeRound (RoundClosed)",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xa4c4fdb0fe7d902d70c8709ef818a2729a865136c3103e5259e72fb79bf8fa67",
-      "url": "https://sepolia.basescan.org/tx/0xa4c4fdb0fe7d902d70c8709ef818a2729a865136c3103e5259e72fb79bf8fa67",
+      "hash": "0x86116214f2430fdcb262c233347475d315f6f8b0f449406af92dcd912f5c461f",
+      "url": "https://sepolia.basescan.org/tx/0x86116214f2430fdcb262c233347475d315f6f8b0f449406af92dcd912f5c461f",
       "note": "Origin event emits seed = blockhash ^ roundSalt",
       "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d",
       "highlight": true
@@ -271,8 +292,8 @@ export const PROOF_OF_LOOP = {
       "action": "ChainSeekReactive.react()",
       "network": "Reactive Lasna",
       "chainId": 5318007,
-      "hash": "0x68da2df9637ef2c124b356207c604c23f982c02303911f0b705e5ecc56150d98",
-      "url": "https://lasna.reactscan.net/tx/0x68da2df9637ef2c124b356207c604c23f982c02303911f0b705e5ecc56150d98",
+      "hash": "0x37a82362b0d2bf1aaee4f823c16eb2d046d7efc90f2755c625a13ff966b52293",
+      "url": "https://lasna.reactscan.net/tx/0x37a82362b0d2bf1aaee4f823c16eb2d046d7efc90f2755c625a13ff966b52293",
       "note": "Reactive RSC dispatches both callbacks",
       "highlight": true
     },
@@ -281,18 +302,18 @@ export const PROOF_OF_LOOP = {
       "action": "TreasureVault.landTreasure()",
       "network": "Ethereum Sepolia",
       "chainId": 11155111,
-      "hash": "0xdbd0398d7ffd42e15337331f64880f42bb5acb82819b080ad57c2d8598ceab7d",
-      "url": "https://sepolia.etherscan.io/tx/0xdbd0398d7ffd42e15337331f64880f42bb5acb82819b080ad57c2d8598ceab7d",
-      "note": "Callback delivered; delivered, vault call failed (CallbackFailure)",
-      "highlight": false
+      "hash": "0xa067d11883b9c34e9ec94a8b523d0b83509b44d11a9eba95491eb26677de4fe2",
+      "url": "https://sepolia.etherscan.io/tx/0xa067d11883b9c34e9ec94a8b523d0b83509b44d11a9eba95491eb26677de4fe2",
+      "note": "Beacon dropped to stealth 0xb9F4…8a7f",
+      "highlight": true
     },
     {
       "step": "06b",
       "action": "ChainSeekGame.settleRound()",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xa0bffc3563d2a2f14d51738d8aeba357e4f1f556d7c6d397c2803ac45924a22d",
-      "url": "https://sepolia.basescan.org/tx/0xa0bffc3563d2a2f14d51738d8aeba357e4f1f556d7c6d397c2803ac45924a22d",
+      "hash": "0x4ac6049d1a4eaa187c4b5a31c955fccc5512dcf4764a63f5d789a2885de4e930",
+      "url": "https://sepolia.basescan.org/tx/0x4ac6049d1a4eaa187c4b5a31c955fccc5512dcf4764a63f5d789a2885de4e930",
       "note": "Authenticated Reactive callback opens reveal window",
       "highlight": true
     },
@@ -301,8 +322,8 @@ export const PROOF_OF_LOOP = {
       "action": "revealWinningBet",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0x74e905641062503a4922d2d368c47255d645cb932966f929df2c44d0a89c0612",
-      "url": "https://sepolia.basescan.org/tx/0x74e905641062503a4922d2d368c47255d645cb932966f929df2c44d0a89c0612",
+      "hash": "0x2a49392875d9a7fec534ecdd284cfc326c3cfac95f6c35d2280c2c7d3bd7a274",
+      "url": "https://sepolia.basescan.org/tx/0x2a49392875d9a7fec534ecdd284cfc326c3cfac95f6c35d2280c2c7d3bd7a274",
       "note": "Winner revealed via relayer",
       "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55"
     },
@@ -311,8 +332,8 @@ export const PROOF_OF_LOOP = {
       "action": "finalizeRound",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0xe25d535d1d2b4ff6d2fbbb7767e7cf65aa7644f07397aa2b2d119e3495e7cdb3",
-      "url": "https://sepolia.basescan.org/tx/0xe25d535d1d2b4ff6d2fbbb7767e7cf65aa7644f07397aa2b2d119e3495e7cdb3",
+      "hash": "0xbf244596126f1da929e5bd65365a29f6b3b6fcf5b2520c78f5e68f865a0c7c45",
+      "url": "https://sepolia.basescan.org/tx/0xbf244596126f1da929e5bd65365a29f6b3b6fcf5b2520c78f5e68f865a0c7c45",
       "note": "Computes equal winner payout share",
       "from": "0x1b3a608e0c2b5d6eae7eddf566ef4bb487bad78d"
     },
@@ -321,9 +342,9 @@ export const PROOF_OF_LOOP = {
       "action": "claimPayout",
       "network": "Base Sepolia",
       "chainId": 84532,
-      "hash": "0x0fcc98d0a3800e728d0c16c4850c69ec987c303941c845b04dafbe92b5c0fc56",
-      "url": "https://sepolia.basescan.org/tx/0x0fcc98d0a3800e728d0c16c4850c69ec987c303941c845b04dafbe92b5c0fc56",
-      "note": "+0.0045 ETH to fresh recipient 0x7B8E…f99a",
+      "hash": "0x5fddd0f8deeafc5c68ceb9fd4a75aba6318e7e1fd161846f184e342d931dfb6b",
+      "url": "https://sepolia.basescan.org/tx/0x5fddd0f8deeafc5c68ceb9fd4a75aba6318e7e1fd161846f184e342d931dfb6b",
+      "note": "+0.0015 ETH to fresh recipient 0x7e30…35AF",
       "from": "0x7b4562454cfecd2aa92ac45636cfddf04f168e55",
       "highlight": true
     }

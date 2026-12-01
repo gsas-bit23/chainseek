@@ -1,101 +1,37 @@
 {
-  "deployedAt": "2026-11-30T04:14:05.029Z",
+  "version": "v2",
+  "deployedAt": "2026-12-01T00:32:05.591Z",
   "deployer": "0x1B3A608e0C2b5D6EaE7eddF566EF4bB487baD78d",
-  "zkLevel": "Phase 1 \u2014 Full ZK (Semaphore v4 Groth16)",
+  "zkLevel": "Phase 1 — Full ZK (Semaphore v4 Groth16)",
+  "defaultNumChains": 3,
   "destinations": [
     {
       "idx": 0,
       "chainId": 84532,
       "name": "Base Sepolia",
-      "vault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4"
+      "vault": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7",
+      "playable": true,
+      "treasureGasLimit": 500000,
+      "landTreasureGasEstimate": 91132
     },
     {
       "idx": 1,
       "chainId": 11155111,
       "name": "Ethereum Sepolia",
-      "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b"
+      "vault": "0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b",
+      "playable": true,
+      "treasureGasLimit": 850000,
+      "landTreasureGasEstimate": 344582
     },
     {
       "idx": 2,
-      "chainId": 5318007,
-      "name": "Reactive Lasna",
-      "vault": "0x9feb83efb6a57f636348101739b359c9c8866194"
-    }
-  ],
-  "networks": {
-    "baseSepolia": {
-      "chainId": 84532,
-      "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
-      "semaphoreV4": "0x8A1fd199516489B0Fb7153EB5f075cDAC83c693D",
-      "chainSeekGame": "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
-      "treasureVault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4"
-    },
-    "ethSepolia": {
-      "chainId": 11155111,
-      "callbackProxy": "0xAa14d9Cd0f788Ca23d11805986C1d8bd035D23b4",
-      "treasureVault": "0x1d953612419e91f171b84ec3e211733b70b8278b"
-    },
-    "lasna": {
-      "chainId": 5318007,
-      "systemContract": "0x8888888888888888888888888888888888888888",
-      "chainSeekReactive": "0xcb3044e3a6148f98af250e4b451cb3846c9ca968",
-      "treasureVault": "0x9feb83efb6a57f636348101739b359c9c8866194"
-    }
-  },
-  "deployTxs": {
-    "chainSeekReactive": "0x21c60c66574722c0f23d2fdf02826ed89bb494b3dbaee25b7f81872df1df62b3",
-    "rscReserveDeposit": "0x61a6e1cf05a467e85dc771be9e81542dc0a9a997e2a36c39eebe3dcdba40daa4",
-    "chainSeekGame": "0xb132cf56a152208fb247a9baee014e65a638e1a4ae292157a7587c6ed9d1afbd",
-    "vaultBase": "0xf2714539091d3311a3f16c963b43e83e8671e0eaa66aa91f60a6e825cb1873fc",
-    "vaultEth": "0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
-    "vaultLasna": "0x5bc43a7d7e6f4d190218d60b0354feba3aea80f74c26e32a14c616076ecf2cf1",
-    "configureAndSubscribe": "0x1a772a7dd569cde6399b1baac46aec88f8810058b340be4b769c2f6983372f82",
-    "reserveFundingTxs": {
-      "baseGameProxy": {
-        "depositToTx": "0x499ff5fc100054b90a3626ff7f6833681c494ea2aca739a643a7b6efbaa6482c",
-        "directTopupTx": "0xe5b3324730a60331928feaab02bdac88406a4dea269de5ac93852a2d1c83df82"
-      },
-      "baseVaultProxy": {
-        "depositToTx": "0x28545316401213d6bc00b47d450f89640ddaf300d61b35a4e048077ecd2b3f1e",
-        "directTopupTx": "0x07a4ff19c6642e32cf5276a84abf88a164c0953f06e3c9944ac903b28c255b62"
-      },
-      "lasnaVaultProxy": {
-        "depositToTx": "0x30fb2e9d615504da457e16f8a708e3dd3aac599b7cac21b269d5a9e5672b9752",
-        "directTopupTx": "0xcadf8a0fac22a21af10c89474fdfb31fd920875ce7cbcf2cee5d198eca3d2849"
-      },
-      "ethVaultProxy": {
-        "depositToTx": "0x2635897394cbb5522276b4027e2de43e5917e0e62669c0ef30a1fb09b964a815",
-        "directTopupTx": "0xe865780dac3380c322d0cb502eb7f2e2a211ef8e0918430c1040fbad65c1410c"
-      }
-    }
-  },
-  "addedDestinations": {
-    "unichainSepolia": {
       "chainId": 1301,
       "name": "Unichain Sepolia",
-      "callbackProxy": "0x775c9B990ADe401060B78D0e98684eEf8d2466C1",
-      "explorer": "https://sepolia.uniscan.xyz",
-      "treasureVault": "0x986a46e8318b8e72411851e20ced97d4a79debda",
-      "deployTx": "0xa90bedf45f4b9b56674bf89c2fef0af74de423fb213713ca098a1f4ca1064603",
-      "deployTxUrl": "https://sepolia.uniscan.xyz/tx/0xa90bedf45f4b9b56674bf89c2fef0af74de423fb213713ca098a1f4ca1064603",
-      "reserveFunding": {
-        "depositToTx": "0xa802dececf819409137e987f37f59d848fb1161ae70d16aac5f8707b8198bd0f",
-        "depositToEth": "0.01",
-        "directTopupTx": "0x177459f424b0154b60649adc7312ae7f525c48631302f1419634e7faab776a26",
-        "directTopupEth": "0.001"
-      },
-      "landTreasureGasEstimate": "151402",
-      "addDestinationTx": "0x6a3c43409cf1f0158a9230e06c437c804ff5c839c70c935f9d99854ff537be64",
-      "addDestinationTxUrl": "https://lasna.reactscan.net/tx/0x6a3c43409cf1f0158a9230e06c437c804ff5c839c70c935f9d99854ff537be64",
-      "rscIndex": 3
-    }
-  },
-  "setDefaultNumChains": [
-    {
-      "numChains": 4,
-      "tx": "0x597e781d7e287858dea386b1a2c41f4352cc789230ccf50dffc6db2f95722713",
-      "url": "https://sepolia.basescan.org/tx/0x597e781d7e287858dea386b1a2c41f4352cc789230ccf50dffc6db2f95722713",
-      "at": "2026-11-30T23:48:46.149Z"
+      "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b",
+      "playable": true,
+      "treasureGasLimit": 500000,
+      "landTreasureGasEstimate": 91132,
+      "note": "Deployed on Unichain Sepolia (chainId 1301). Same hex address as legacy v1 Ethereum Sepolia (11155111) vault because CREATE is nonce-based — different chain."
     }
   ],
   "rscDestinations": [
@@ -103,32 +39,135 @@
       "idx": 0,
       "chainId": 84532,
       "name": "Base Sepolia",
-      "vault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4",
+      "vault": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7",
       "playable": true
     },
     {
       "idx": 1,
       "chainId": 11155111,
       "name": "Ethereum Sepolia",
-      "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b",
+      "vault": "0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b",
       "playable": true
     },
     {
       "idx": 2,
-      "chainId": 5318007,
-      "name": "Reactive Lasna",
-      "vault": "0x9feb83efb6a57f636348101739b359c9c8866194",
-      "playable": false
-    },
-    {
-      "idx": 3,
       "chainId": 1301,
       "name": "Unichain Sepolia",
-      "vault": "0x986a46e8318b8e72411851e20ced97d4a79debda",
+      "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b",
       "playable": true
     }
   ],
-  "defaultNumChains": 4,
+  "networks": {
+    "baseSepolia": {
+      "chainId": 84532,
+      "explorer": "https://sepolia.basescan.org",
+      "callbackProxy": "0x476F44b11F5C942c58f4c8E3d0300E5710743585",
+      "semaphoreV4": "0x8A1fd199516489B0Fb7153EB5f075cDAC83c693D",
+      "chainSeekGame": "0xaad1425609b9c36c4886deeef90461ed056c02f8",
+      "treasureVault": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7"
+    },
+    "ethSepolia": {
+      "chainId": 11155111,
+      "explorer": "https://sepolia.etherscan.io",
+      "callbackProxy": "0xAa14d9Cd0f788Ca23d11805986C1d8bd035D23b4",
+      "treasureVault": "0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b"
+    },
+    "unichainSepolia": {
+      "chainId": 1301,
+      "explorer": "https://sepolia.uniscan.xyz",
+      "callbackProxy": "0x775c9B990ADe401060B78D0e98684eEf8d2466C1",
+      "treasureVault": "0x1d953612419e91f171b84ec3e211733b70b8278b",
+      "note": "Chain 1301 vault; same hex as legacy v1 Ethereum Sepolia (11155111) vault due to nonce-based CREATE."
+    },
+    "lasna": {
+      "chainId": 5318007,
+      "explorer": "https://lasna.reactscan.net",
+      "systemContract": "0x8888888888888888888888888888888888888888",
+      "chainSeekReactive": "0xf9158925ceea7480f353c67811ba8a0cb4bfb867"
+    }
+  },
+  "callbackGas": {
+    "min": 100000,
+    "max": 900000,
+    "defaultTreasureGasLimit": 500000,
+    "settleGasLimit": 500000,
+    "perChain": {
+      "84532": {
+        "name": "Base Sepolia",
+        "treasureGasLimit": 500000,
+        "landTreasureEstimate": 91132,
+        "proxyExtraGas": 80000,
+        "proxyMaxChargeGas": 50000
+      },
+      "11155111": {
+        "name": "Ethereum Sepolia",
+        "treasureGasLimit": 850000,
+        "landTreasureEstimate": 344582,
+        "proxyExtraGas": 150000,
+        "proxyMaxChargeGas": 50000,
+        "setGasTx": "0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b",
+        "setGasTxUrl": "https://lasna.reactscan.net/tx/0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b"
+      },
+      "1301": {
+        "name": "Unichain Sepolia",
+        "treasureGasLimit": 500000,
+        "landTreasureEstimate": 91132,
+        "proxyExtraGas": 80000,
+        "proxyMaxChargeGas": 50000
+      }
+    }
+  },
+  "deployTxs": {
+    "chainSeekReactive": "0x8940109db3dbfeac6fc04c1320e6ff5249a3693265c91eb77334d260dde8cc58",
+    "rscReserveDeposit": "0x29d17ae169dfce8a7655e2a31ec87c5aa16a5e764f7b8217727c55f908f18d75",
+    "rscReserveAmountLreact": "0.6",
+    "chainSeekGame": "0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a",
+    "vaultBase": "0xed81a1c4295437665ceff40f6765771e63cb171057062651a753ca63508c442b",
+    "vaultEth": "0x5b9466de29513eca88652906c674bc4fca067b401c2b1606c421a28d6bfa2f3f",
+    "vaultUnichain": "0x2c80d832eb6383dad5795c72275eb0b788a1b70e1639afe887456c4257a9f74f",
+    "configureAndSubscribe": "0xf5027eacdb0cb4c9d8028134b717b0ca9fdd6cc33c1b16f259398d66b5087e13",
+    "setTreasureGasLimitEth": "0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b",
+    "reserveFundingTxs": {
+      "baseGameProxy": {
+        "depositToTx": "0x78077dc0f1d2373882bf68b0f3a11a0aa55af3d6259a73b2808d42db9e6e696b",
+        "depositToEth": "0.005",
+        "directTopupTx": "0x899f8cb76a449b5a68b7da83a0c8f3ed47b423119d9cddba2b18f8c66f783a04",
+        "directTopupEth": "0.001"
+      },
+      "baseVaultProxy": {
+        "depositToTx": "0x2dd30111e6cf9be807a144af93d9f94a48402388bbab25f886b9b05d679c5cd6",
+        "depositToEth": "0.004",
+        "directTopupTx": "0x35dac9e48fc7d8bb14fb7e173168de6dfb1396e8c34b07b26911c58089fee928",
+        "directTopupEth": "0.0005"
+      },
+      "ethVaultProxy": {
+        "depositToTx": "0x4ff510d459c34ac73e1e4c5703a647000e4f6afd7f0fa1f94b990709373ba2d7",
+        "depositToEth": "0.002",
+        "directTopupTx": "0x23785f14166f257d87a6e781ae02c1c40854a5beaac898feee85c8d4e88dce9f",
+        "directTopupEth": "0.0005"
+      },
+      "unichainVaultProxy": {
+        "depositToTx": "0xab9548a954c1d12fb9e4e381b7bb1295fb8b7f0d94247a6d9874b0c7c22dc322",
+        "depositToEth": "0.003",
+        "directTopupTx": "0xac58544a3b88b472aad76a890945cb2046106aa255ad5c234a1314dbc0045f65",
+        "directTopupEth": "0.0005"
+      }
+    }
+  },
+  "relayer": {
+    "address": "0x7B4562454cfecD2AA92AC45636CFDdf04f168E55",
+    "chainId": 84532,
+    "gameAddress": "0xaad1425609b9c36c4886deeef90461ed056c02f8",
+    "endpoint": "https://chainseek.vercel.app/api/relay",
+    "fundingTx": "0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
+    "fundingUrl": "https://sepolia.basescan.org/tx/0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
+    "fundingEth": "0.01",
+    "relays": [
+      "submitSealedBet",
+      "revealWinningBet",
+      "claimPayout"
+    ]
+  },
   "bridges": [
     {
       "route": "Base Sepolia -> Ethereum Sepolia",
@@ -150,29 +189,83 @@
       "destUrl": "https://sepolia.uniscan.xyz/tx/0x8c5d86cc00a45786221381b37bb18babfe989a2632899072837af99104b46441"
     }
   ],
-  "relayer": {
-    "address": "0x7B4562454cfecD2AA92AC45636CFDdf04f168E55",
-    "chainId": 84532,
-    "endpoint": "https://chainseek.vercel.app/api/relay",
-    "fundingTx": "0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
-    "fundingUrl": "https://sepolia.basescan.org/tx/0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
-    "fundingEth": "0.01",
-    "relays": [
-      "submitSealedBet",
-      "revealWinningBet",
-      "claimPayout"
-    ]
-  },
-  "knownIssues": [
-    {
-      "id": "eth-sepolia-treasure-callback-oog",
-      "summary": "Ethereum Sepolia landTreasure callbacks are delivered by Reactive but run out of gas inside the vault. The RSC's TREASURE_CALLBACK_GAS_LIMIT is a 500,000 constant; on Sepolia's current gas pricing the proxy forwards ~253k to the vault while landTreasure needs ~383k-778k (eth_estimateGas from the proxy). Base Sepolia and Unichain Sepolia need ~142k-151k and fit. The round itself still settles via the separate settleRound callback on Base Sepolia.",
-      "evidence": "Round #3 callback 0xfd160da6c348e8c9f183069cdb6834f808adbf73462f91d9368ec16044da5105 (deliverCallback, CallbackFailure, internal call 'Out of gas').",
-      "fix": "Needs a redeployed RSC with a higher/per-chain callback gas limit; not done to avoid redeploying live contracts."
+  "legacyV1": {
+    "status": "superseded",
+    "deployedAt": "2026-11-30T04:14:05.029Z",
+    "defaultNumChains": 4,
+    "historicalRounds": ["2", "3", "4", "5", "6"],
+    "networks": {
+      "baseSepolia": {
+        "chainId": 84532,
+        "chainSeekGame": "0x0dcba69499b0c5ba821a124e2bb7828cde63d06b",
+        "treasureVault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4"
+      },
+      "ethSepolia": {
+        "chainId": 11155111,
+        "treasureVault": "0x1d953612419e91f171b84ec3e211733b70b8278b",
+        "note": "Legacy Ethereum Sepolia (11155111) vault. Same hex address as v2 Unichain Sepolia (1301) vault — different chain."
+      },
+      "lasna": {
+        "chainId": 5318007,
+        "chainSeekReactive": "0xcb3044e3a6148f98af250e4b451cb3846c9ca968",
+        "treasureVault": "0x9feb83efb6a57f636348101739b359c9c8866194"
+      },
+      "unichainSepolia": {
+        "chainId": 1301,
+        "treasureVault": "0x986a46e8318b8e72411851e20ced97d4a79debda"
+      }
     },
-    {
-      "id": "lasna-legacy-slot",
-      "summary": "The live RSC destination array is append-only: [0] Base Sepolia, [1] Ethereum Sepolia, [2] Reactive Lasna (legacy), [3] Unichain Sepolia. react() picks seed % min(numChains, destinationCount), so numChains=4 is needed for Unichain to be reachable. Lasna is not offered as a bet; a round that lands on [2] has no possible winner and its pot rolls over."
-    }
-  ]
+    "rscDestinations": [
+      {
+        "idx": 0,
+        "chainId": 84532,
+        "name": "Base Sepolia",
+        "vault": "0x0f4eec041c6a577d586a506b99fe476508fd91e4",
+        "playable": true
+      },
+      {
+        "idx": 1,
+        "chainId": 11155111,
+        "name": "Ethereum Sepolia",
+        "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b",
+        "playable": true
+      },
+      {
+        "idx": 2,
+        "chainId": 5318007,
+        "name": "Reactive Lasna",
+        "vault": "0x9feb83efb6a57f636348101739b359c9c8866194",
+        "playable": false
+      },
+      {
+        "idx": 3,
+        "chainId": 1301,
+        "name": "Unichain Sepolia",
+        "vault": "0x986a46e8318b8e72411851e20ced97d4a79debda",
+        "playable": true
+      }
+    ],
+    "deployTxs": {
+      "chainSeekReactive": "0x21c60c66574722c0f23d2fdf02826ed89bb494b3dbaee25b7f81872df1df62b3",
+      "rscReserveDeposit": "0x61a6e1cf05a467e85dc771be9e81542dc0a9a997e2a36c39eebe3dcdba40daa4",
+      "chainSeekGame": "0xb132cf56a152208fb247a9baee014e65a638e1a4ae292157a7587c6ed9d1afbd",
+      "vaultBase": "0xf2714539091d3311a3f16c963b43e83e8671e0eaa66aa91f60a6e825cb1873fc",
+      "vaultEth": "0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
+      "vaultLasna": "0x5bc43a7d7e6f4d190218d60b0354feba3aea80f74c26e32a14c616076ecf2cf1",
+      "vaultUnichain": "0xa90bedf45f4b9b56674bf89c2fef0af74de423fb213713ca098a1f4ca1064603",
+      "configureAndSubscribe": "0x1a772a7dd569cde6399b1baac46aec88f8810058b340be4b769c2f6983372f82",
+      "addUnichainDestination": "0x6a3c43409cf1f0158a9230e06c437c804ff5c839c70c935f9d99854ff537be64",
+      "setDefaultNumChains4": "0x597e781d7e287858dea386b1a2c41f4352cc789230ccf50dffc6db2f95722713"
+    },
+    "historicalIssues": [
+      {
+        "id": "eth-sepolia-treasure-callback-oog",
+        "summary": "On v1, Ethereum Sepolia landTreasure callbacks ran out of gas because TREASURE_CALLBACK_GAS_LIMIT was a 500,000 constant. Fixed in v2 via single-slot packed vault storage + per-chain setTreasureGasLimit(11155111, 850000)."
+      },
+      {
+        "id": "lasna-legacy-slot",
+        "summary": "On v1, the append-only destination array included Reactive Lasna at index [2], making defaultNumChains=4 include a non-bettable slot. Fixed in v2 with a clean 3-destination RSC (Base [0], Eth Sepolia [1], Unichain [2]) and defaultNumChains=3."
+      }
+    ]
+  }
 }

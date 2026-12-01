@@ -37,7 +37,8 @@ import { baseSepolia } from "viem/chains";
 declare const process: { env: Record<string, string | undefined> };
 
 const CHAIN_ID = 84532;
-const GAME_ADDRESS = getAddress("0x0dcba69499b0c5ba821a124e2bb7828cde63d06b");
+/** Live ChainSeekGame (v2, 3-chain RSC). Overridable via the server-only GAME_ADDRESS env var. */
+const GAME_ADDRESS = getAddress(process.env.GAME_ADDRESS || "0xaad1425609b9c36c4886deeef90461ed056c02f8");
 
 const RELAY_ABI = parseAbi([
   "function submitSealedBet(uint256 roundId, (uint256 merkleTreeDepth, uint256 merkleTreeRoot, uint256 nullifier, uint256 message, uint256 scope, uint256[8] points) proof) external",

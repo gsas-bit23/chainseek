@@ -306,13 +306,6 @@ export const PlayConsole: React.FC<PlayConsoleProps> = ({ game, theme, reducedMo
             <span className="muted-note mono">{game.savedBets.length} saved</span>
           </div>
 
-          {round.winningChainIdx !== null && TARGET_CHAINS[round.winningChainIdx] && !TARGET_CHAINS[round.winningChainIdx].bettable && (
-            <p className="muted-note" data-testid="legacy-slot-note">
-              This round landed on the legacy Reactive Lasna slot [{round.winningChainIdx}], which nobody can bet on. No
-              winner; the pot rolls over to the next round.
-            </p>
-          )}
-
           <div className="action-bar">
             {round.state === "Open" ? (
               <motion.button

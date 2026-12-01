@@ -19,7 +19,7 @@ contract ChainSeekTest is Test {
     address internal constant SYSTEM_ADDR = 0x8888888888888888888888888888888888888888;
     uint256 internal constant BASE_SEPOLIA = 84532;
     uint256 internal constant ETH_SEPOLIA = 11155111;
-    uint256 internal constant LASNA = 5318007;
+    uint256 internal constant UNICHAIN_SEPOLIA = 1301;
 
     uint256 internal constant BET_AMOUNT = 0.0005 ether;
     uint256 internal constant REVEAL_DURATION = 120;
@@ -30,7 +30,7 @@ contract ChainSeekTest is Test {
     ChainSeekGame internal game;
     TreasureVault internal vaultBase;
     TreasureVault internal vaultEth;
-    TreasureVault internal vaultLasna;
+    TreasureVault internal vaultUni;
 
     address internal depositorA = makeAddr("depositorA");
     address internal depositorB = makeAddr("depositorB");
@@ -65,27 +65,27 @@ contract ChainSeekTest is Test {
 
         vaultBase = new TreasureVault(IPayable(payable(SYSTEM_ADDR)), address(rsc), "Base Sepolia", 0.0001 ether);
         vaultEth = new TreasureVault(IPayable(payable(SYSTEM_ADDR)), address(rsc), "Ethereum Sepolia", 0.0001 ether);
-        vaultLasna = new TreasureVault(IPayable(payable(SYSTEM_ADDR)), address(rsc), "Reactive Lasna", 0.0001 ether);
+        vaultUni = new TreasureVault(IPayable(payable(SYSTEM_ADDR)), address(rsc), "Unichain Sepolia", 0.0001 ether);
 
         vm.deal(address(vaultBase), 0.01 ether);
         vm.deal(address(vaultEth), 0.01 ether);
-        vm.deal(address(vaultLasna), 0.01 ether);
+        vm.deal(address(vaultUni), 0.01 ether);
 
         // 3. Configure & subscribe RSC
         uint256[] memory destIds = new uint256[](3);
         destIds[0] = BASE_SEPOLIA;
         destIds[1] = ETH_SEPOLIA;
-        destIds[2] = LASNA;
+        destIds[2] = UNICHAIN_SEPOLIA;
 
         address[] memory destVaults = new address[](3);
         destVaults[0] = address(vaultBase);
         destVaults[1] = address(vaultEth);
-        destVaults[2] = address(vaultLasna);
+        destVaults[2] = address(vaultUni);
 
         string[] memory destNames = new string[](3);
         destNames[0] = "Base Sepolia";
         destNames[1] = "Ethereum Sepolia";
-        destNames[2] = "Reactive Lasna";
+        destNames[2] = "Unichain Sepolia";
 
         rsc.configureAndSubscribe(BASE_SEPOLIA, address(game), destIds, destVaults, destNames);
 
@@ -200,9 +200,12 @@ contract ChainSeekTest is Test {
         assertTrue(rSettled.treasureStealth != address(0));
 
         // Check that treasure landed on the winning chain's TreasureVault and stealth address received bounty
-        TreasureVault[3] memory vaults = [vaultBase, vaultEth, vaultLasna];
+        TreasureVault[3] memory vaults = [vaultBase, vaultEth, vaultUni];
         TreasureVault.TreasureRecord memory tr = vaults[rSettled.winningChainIdx].getTreasure(roundId);
         assertTrue(tr.landed);
+        assertTrue(tr.bountyPaid);
+        assertEq(vaults[rSettled.winningChainIdx].totalLandings(), 1);
+        assertEq(vaults[rSettled.winningChainIdx].lastRoundId(), roundId);
         assertEq(tr.stealthRecipient, rSettled.treasureStealth);
         assertEq(rSettled.treasureStealth.balance, 0.0001 ether);
 
@@ -412,5 +415,131 @@ contract ChainSeekTest is Test {
         ISemaphoreV4.SemaphoreProof memory badProof = _makeMockProof(roundId + 1, 77, 123);
         vm.expectRevert(abi.encodeWithSelector(ChainSeekGame.InvalidProofScope.selector, roundId + 1, roundId));
         game.submitSealedBet(roundId, badProof);
+    }
+    // ------------------------------------------------------------------
+    // Configurable callback gas
+    // ------------------------------------------------------------------
+
+    function _closeAndReact(bytes32 salt) internal returns (uint256 roundId, uint256 firstCb) {
+        roundId = game.openRound(5, salt);
+        ChainSeekGame.Round memory rOpen = game.getRound(roundId);
+        vm.roll(rOpen.targetBlock + 1);
+        game.closeRound(roundId);
+        ChainSeekGame.Round memory r = game.getRound(roundId);
+        IReactive.LogRecord memory logRec = IReactive.LogRecord({
+            chainId: BASE_SEPOLIA,
+            contractAddress: address(game),
+            topic0: rsc.ROUND_CLOSED_TOPIC_0(),
+            topic1: roundId,
+            topic2: 0,
+            topic3: 0,
+            data: abi.encode(r.seed, r.numChains, r.pot, r.betCount),
+            blockNumber: block.number,
+            opCode: 2,
+            blockHash: 0,
+            txHash: 1,
+            logIndex: 0
+        });
+        firstCb = system.callbackCount();
+        vm.prank(SYSTEM_ADDR);
+        rsc.react(logRec);
+    }
+
+    function test_CallbackGas_DefaultsAndPerChainOverride() public {
+        assertEq(rsc.defaultTreasureGasLimit(), 500_000);
+        assertEq(rsc.settleGasLimit(), 500_000);
+        assertEq(rsc.treasureGasLimitFor(ETH_SEPOLIA), 500_000);
+
+        rsc.setTreasureGasLimit(ETH_SEPOLIA, 900_000);
+        rsc.setSettleGasLimit(600_000);
+        assertEq(rsc.treasureGasLimitFor(ETH_SEPOLIA), 900_000);
+        assertEq(rsc.treasureGasLimitFor(BASE_SEPOLIA), 500_000);
+
+        // Drive rounds until each destination has been hit at least once and check the requested gas.
+        bool[3] memory seen;
+        for (uint256 i = 0; i < 40 && !(seen[0] && seen[1] && seen[2]); i++) {
+            (uint256 roundId, uint256 cb) = _closeAndReact(keccak256(abi.encode("gas", i)));
+            uint8 idx = rsc.roundWinningChain(roundId);
+            seen[idx] = true;
+            MockSystemContract.QueuedCallback memory treasureCb = system.getCallback(cb);
+            MockSystemContract.QueuedCallback memory settleCb = system.getCallback(cb + 1);
+            uint64 expected = treasureCb.chainId == ETH_SEPOLIA ? 900_000 : 500_000;
+            assertEq(treasureCb.gasLimit, expected, "treasure gas");
+            assertEq(settleCb.gasLimit, 600_000, "settle gas");
+            assertEq(settleCb.chainId, BASE_SEPOLIA);
+            (bool ok, ) = system.deliverCallback(cb);
+            assertTrue(ok);
+        }
+        assertTrue(seen[0] && seen[1] && seen[2], "all three destinations reachable with numChains=3");
+
+        // Clearing the override falls back to the default
+        rsc.setTreasureGasLimit(ETH_SEPOLIA, 0);
+        assertEq(rsc.treasureGasLimitFor(ETH_SEPOLIA), 500_000);
+        rsc.setTreasureGasLimit(0, 400_000);
+        assertEq(rsc.treasureGasLimitFor(UNICHAIN_SEPOLIA), 400_000);
+    }
+
+    function test_CallbackGas_BoundsAndAuth() public {
+        uint64 minGas = rsc.MIN_CALLBACK_GAS_LIMIT();
+        uint64 maxGas = rsc.MAX_CALLBACK_GAS_LIMIT();
+        assertEq(minGas, 100_000);
+        assertEq(maxGas, 900_000);
+
+        vm.expectRevert(ChainSeekReactive.InvalidConfiguration.selector);
+        rsc.setTreasureGasLimit(ETH_SEPOLIA, minGas - 1);
+        vm.expectRevert(ChainSeekReactive.InvalidConfiguration.selector);
+        rsc.setTreasureGasLimit(ETH_SEPOLIA, maxGas + 1);
+        vm.expectRevert(ChainSeekReactive.InvalidConfiguration.selector);
+        rsc.setTreasureGasLimit(0, 0); // default can never be cleared
+        vm.expectRevert(ChainSeekReactive.InvalidConfiguration.selector);
+        rsc.setSettleGasLimit(maxGas + 1);
+
+        vm.startPrank(attacker);
+        vm.expectRevert(ChainSeekReactive.OnlyOwner.selector);
+        rsc.setTreasureGasLimit(ETH_SEPOLIA, 800_000);
+        vm.expectRevert(ChainSeekReactive.OnlyOwner.selector);
+        rsc.setSettleGasLimit(800_000);
+        vm.expectRevert(ChainSeekReactive.OnlyOwner.selector);
+        rsc.updateDestination(1, ETH_SEPOLIA, attacker, "x");
+        vm.stopPrank();
+    }
+
+    function test_UpdateDestinationKeepsIndexOrder() public {
+        assertEq(rsc.destinationCount(), 3);
+        address newVault = address(new TreasureVault(IPayable(payable(SYSTEM_ADDR)), address(rsc), "Ethereum Sepolia v2", 0));
+        rsc.updateDestination(1, ETH_SEPOLIA, newVault, "Ethereum Sepolia");
+        (uint256 cid, address v, ) = rsc.destinations(1);
+        assertEq(cid, ETH_SEPOLIA);
+        assertEq(v, newVault);
+        assertEq(rsc.destinationCount(), 3);
+        vm.expectRevert(ChainSeekReactive.InvalidConfiguration.selector);
+        rsc.updateDestination(3, ETH_SEPOLIA, newVault, "out of range");
+    }
+
+    function test_VaultLandingIsIdempotentAndPacksRecord() public {
+        address stealth = makeAddr("stealth");
+        vm.prank(SYSTEM_ADDR);
+        vaultEth.landTreasure(address(rsc), 7, stealth, bytes32(uint256(42)));
+        TreasureVault.TreasureRecord memory tr = vaultEth.getTreasure(7);
+        assertTrue(tr.landed);
+        assertTrue(tr.bountyPaid);
+        assertEq(tr.stealthRecipient, stealth);
+        assertEq(tr.timestamp, block.timestamp);
+        assertEq(tr.blockNumber, block.number);
+        assertEq(stealth.balance, 0.0001 ether);
+
+        vm.prank(SYSTEM_ADDR);
+        vm.expectRevert(abi.encodeWithSelector(TreasureVault.TreasureAlreadyLanded.selector, 7));
+        vaultEth.landTreasure(address(rsc), 7, stealth, bytes32(uint256(42)));
+
+        // Zero bounty still lands the beacon, without a transfer
+        vaultEth.setTreasureBounty(0);
+        vm.prank(SYSTEM_ADDR);
+        vaultEth.landTreasure(address(rsc), 8, makeAddr("stealth8"), bytes32(uint256(43)));
+        TreasureVault.TreasureRecord memory tr8 = vaultEth.getTreasure(8);
+        assertTrue(tr8.landed);
+        assertFalse(tr8.bountyPaid);
+        assertEq(vaultEth.totalLandings(), 2);
+        assertEq(vaultEth.lastRoundId(), 8);
     }
 }

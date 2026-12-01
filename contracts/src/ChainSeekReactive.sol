@@ -37,6 +37,17 @@ contract ChainSeekReactive is AbstractReactive {
         string name
     );
 
+    event DestinationUpdated(
+        uint256 indexed idx,
+        uint256 indexed chainId,
+        address vault,
+        string name
+    );
+
+    /// @notice `chainId == 0` means the default treasure limit (used for chains without an override).
+    event TreasureCallbackGasLimitUpdated(uint256 indexed chainId, uint64 gasLimit);
+    event SettleCallbackGasLimitUpdated(uint64 gasLimit);
+
     event TreasureDispatched(
         uint256 indexed roundId,
         uint8 winningChainIdx,
@@ -50,9 +61,19 @@ contract ChainSeekReactive is AbstractReactive {
     uint256 public constant ROUND_CLOSED_TOPIC_0 =
         uint256(keccak256("RoundClosed(uint256,uint256,uint256,uint256,uint256)"));
 
-    /// @notice Callback gas limits (>= 100,000 minimum; 500,000 leaves generous headroom after proxy overhead).
-    uint64 public constant TREASURE_CALLBACK_GAS_LIMIT = 500_000;
-    uint64 public constant SETTLE_CALLBACK_GAS_LIMIT = 500_000;
+    /// @notice Reactive ignores callbacks requesting less than 100,000 gas.
+    uint64 public constant MIN_CALLBACK_GAS_LIMIT = 100_000;
+    /// @notice Conservative ceiling: Reactive documents a 900,000 gas cap for reactive transactions.
+    uint64 public constant MAX_CALLBACK_GAS_LIMIT = 900_000;
+
+    /// @notice Gas requested for `landTreasure` on destinations without a per-chain override.
+    /// @dev The destination callback proxy withholds its own accounting/payment gas
+    ///      (`_extraGas` + `_maxChargeGas`), so the vault receives noticeably less than this.
+    uint64 public defaultTreasureGasLimit = 500_000;
+    /// @notice Gas requested for `settleRound` on the origin chain (Base Sepolia).
+    uint64 public settleGasLimit = 500_000;
+    /// @notice Per-destination-chain override for the `landTreasure` callback (0 = use default).
+    mapping(uint256 => uint64) public treasureGasLimitByChain;
 
     address public owner;
     bool public configured;
@@ -130,8 +151,7 @@ contract ChainSeekReactive is AbstractReactive {
         return destinations.length;
     }
 
-    /// @notice Optional owner hook to append an additional supported destination chain later
-    ///         (e.g., adding Ethereum Sepolia after an initial Base Sepolia + Lasna deploy).
+    /// @notice Optional owner hook to append an additional supported destination chain later.
     function addDestination(
         uint256 destChainId_,
         address destVault_,
@@ -149,6 +169,50 @@ contract ChainSeekReactive is AbstractReactive {
             })
         );
         emit DestinationAdded(idx, destChainId_, destVault_, destName_);
+    }
+
+    /// @notice Replace a destination in place (e.g. a redeployed vault), keeping index order stable.
+    function updateDestination(
+        uint256 idx,
+        uint256 destChainId_,
+        address destVault_,
+        string calldata destName_
+    ) external onlyOwner {
+        if (idx >= destinations.length || destChainId_ == 0 || destVault_ == address(0)) {
+            revert InvalidConfiguration();
+        }
+        destinations[idx] = DestinationChain({ chainId: destChainId_, vault: destVault_, name: destName_ });
+        emit DestinationUpdated(idx, destChainId_, destVault_, destName_);
+    }
+
+    /// @notice Set the `landTreasure` gas for one destination chain, or the default when `chainId_ == 0`.
+    ///         Passing `gasLimit_ == 0` with a non-zero chain clears the override.
+    function setTreasureGasLimit(uint256 chainId_, uint64 gasLimit_) external onlyOwner {
+        if (chainId_ == 0 || gasLimit_ != 0) _checkGasLimit(gasLimit_);
+        if (chainId_ == 0) {
+            defaultTreasureGasLimit = gasLimit_;
+        } else {
+            treasureGasLimitByChain[chainId_] = gasLimit_;
+        }
+        emit TreasureCallbackGasLimitUpdated(chainId_, gasLimit_);
+    }
+
+    function setSettleGasLimit(uint64 gasLimit_) external onlyOwner {
+        _checkGasLimit(gasLimit_);
+        settleGasLimit = gasLimit_;
+        emit SettleCallbackGasLimitUpdated(gasLimit_);
+    }
+
+    /// @notice Effective `landTreasure` callback gas for a destination chain.
+    function treasureGasLimitFor(uint256 chainId_) public view returns (uint64) {
+        uint64 g = treasureGasLimitByChain[chainId_];
+        return g == 0 ? defaultTreasureGasLimit : g;
+    }
+
+    function _checkGasLimit(uint64 gasLimit_) internal pure {
+        if (gasLimit_ < MIN_CALLBACK_GAS_LIMIT || gasLimit_ > MAX_CALLBACK_GAS_LIMIT) {
+            revert InvalidConfiguration();
+        }
     }
 
     function coverDebt() external {
@@ -205,7 +269,7 @@ contract ChainSeekReactive is AbstractReactive {
             ISystemContract.CallbackConfiguration_V_1_0({
                 chainId: dest.chainId,
                 recipient: dest.vault,
-                gasLimit: TREASURE_CALLBACK_GAS_LIMIT,
+                gasLimit: treasureGasLimitFor(dest.chainId),
                 payload: treasurePayload
             })
         );
@@ -223,7 +287,7 @@ contract ChainSeekReactive is AbstractReactive {
             ISystemContract.CallbackConfiguration_V_1_0({
                 chainId: originChainId,
                 recipient: originGame,
-                gasLimit: SETTLE_CALLBACK_GAS_LIMIT,
+                gasLimit: settleGasLimit,
                 payload: settlePayload
             })
         );

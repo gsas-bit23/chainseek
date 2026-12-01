@@ -1,20 +1,31 @@
 import React from "react";
 import { ExternalLink, Radio } from "lucide-react";
-import { DEPLOYED, REACTIVE_SYSTEM_CONTRACT, SEMAPHORE_V4_BASE_SEPOLIA, TARGET_CHAINS } from "../../config/chains";
+import {
+  CALLBACK_GAS,
+  DEPLOYED,
+  REACTIVE_SYSTEM_CONTRACT,
+  RSC_HOST,
+  SEMAPHORE_V4_BASE_SEPOLIA,
+  TARGET_CHAINS,
+} from "../../config/chains";
+
+const fmtK = (n: number) => `${Math.round(n / 1000)}k`;
 
 export const DocsChainsPage: React.FC = () => {
   const base = TARGET_CHAINS[0];
   const eth = TARGET_CHAINS[1];
-  const lasna = TARGET_CHAINS[2];
-  const uni = TARGET_CHAINS[3];
+  const uni = TARGET_CHAINS[2];
+  const lasna = RSC_HOST;
+  const gasFor = (chainId: number) => CALLBACK_GAS.landTreasure[chainId];
 
   return (
     <div className="docs-prose">
       <div className="docs-kicker mono">Network Reference</div>
       <h1 className="docs-title">Chains &amp; Roles</h1>
       <p className="docs-lead">
-        ChainSeek spans four EVM testnets: three destination chains where the treasure can land (Base Sepolia,
-        Ethereum Sepolia, Unichain Sepolia), and Reactive Lasna acting as the autonomous cross-chain oracle. These are
+        ChainSeek spans four EVM testnets: exactly three destination chains where the treasure can land (Base
+        Sepolia, Ethereum Sepolia, Unichain Sepolia), and Reactive Lasna acting as the autonomous cross-chain oracle.
+        The RSC picks <code>seed % 3</code>, so every round lands on a chain a player can bet on. These are
         every testnet destination on Reactive&apos;s{" "}
         <a href="https://dev.reactive.network/origins-and-destinations" target="_blank" rel="noreferrer" className="docs-ext-link">
           origins &amp; destinations <ExternalLink size={11} />
@@ -66,7 +77,7 @@ export const DocsChainsPage: React.FC = () => {
                 <strong>{uni.name}</strong>
               </td>
               <td className="mono">{uni.chainId}</td>
-              <td>Destination [3]</td>
+              <td>Destination [2]</td>
               <td>
                 <a href={uni.explorerBase} target="_blank" rel="noreferrer" className="docs-ext-link mono">
                   Uniscan <ExternalLink size={11} />
@@ -79,7 +90,7 @@ export const DocsChainsPage: React.FC = () => {
                 <strong>{lasna.name}</strong>
               </td>
               <td className="mono">{lasna.chainId}</td>
-              <td>RSC Host (Autonomous Oracle) · legacy slot [2], not a bet target</td>
+              <td>RSC Host (Autonomous Oracle) · not a destination</td>
               <td>
                 <a href={lasna.explorerBase} target="_blank" rel="noreferrer" className="docs-ext-link mono">
                   Reactscan <ExternalLink size={12} />
@@ -148,27 +159,19 @@ export const DocsChainsPage: React.FC = () => {
           treasure beacon to the round&apos;s one-time stealth address on Ethereum Sepolia.
         </li>
         <li>
-          <strong>Known issue:</strong> under Ethereum Sepolia&apos;s current gas pricing, <code>landTreasure</code>{" "}
-          needs about 383k–778k gas, but the RSC&apos;s fixed 500k callback limit leaves the vault only about 253k after
-          proxy overhead. Round #3&apos;s callback (
-          <a
-            href={`${eth.explorerBase}/tx/0xfd160da6c348e8c9f183069cdb6834f808adbf73462f91d9368ec16044da5105`}
-            target="_blank"
-            rel="noreferrer"
-            className="docs-ext-link mono"
-          >
-            0xfd160da6…5105 <ExternalLink size={11} />
-          </a>
-          ) was delivered but ran out of gas, so no beacon landed. The round still settled through the separate{" "}
-          <code>settleRound</code> callback on Base Sepolia, and the winner was paid. Fixing it needs a redeployed RSC
-          with a higher limit.
+          Ethereum Sepolia prices new state heavily (a transfer to a never-used address costs ~207k gas there, versus
+          21k on Base), and its callback proxy withholds <code>150k + 50k</code> gas for its own accounting. The v2
+          vault writes a single storage slot per landing, which cut the worst-case <code>landTreasure</code>{" "}
+          <code>eth_estimateGas</code> from ~778k to <code>{gasFor(eth.chainId).estimate.toLocaleString()}</code>,
+          and the RSC requests <code>{fmtK(gasFor(eth.chainId).limit)}</code> callback gas for this chain (owner-settable
+          per chain, capped at {fmtK(CALLBACK_GAS.max)}).
         </li>
       </ul>
 
-      <h2>03 · Unichain Sepolia (1301) — Destination [3]</h2>
+      <h2>03 · Unichain Sepolia (1301) — Destination [2]</h2>
       <ul>
         <li>
-          Hosts <code>TreasureVault [3]</code> (
+          Hosts <code>TreasureVault [2]</code> (
           <a
             href={`${uni.explorerBase}/address/${DEPLOYED.vaultUnichain}`}
             target="_blank"
@@ -181,8 +184,9 @@ export const DocsChainsPage: React.FC = () => {
           <code>ChainSeekReactive</code> as the only allowed sender.
         </li>
         <li>
-          Added to the live RSC with <code>addDestination</code> (index 3). <code>landTreasure</code> needs about 142k
-          gas here, well inside the 500k callback limit.
+          Configured as index 2 at deploy time. <code>landTreasure</code> estimates{" "}
+          <code>{gasFor(uni.chainId).estimate.toLocaleString()}</code> gas here, well inside its{" "}
+          <code>{fmtK(gasFor(uni.chainId).limit)}</code> callback limit.
         </li>
       </ul>
 
@@ -205,11 +209,12 @@ export const DocsChainsPage: React.FC = () => {
       </p>
 
       <div className="docs-callout">
-        <strong>Why index 2 is a dead slot:</strong> the live RSC&apos;s destination list can only be appended to. It
-        was deployed as <code>[0] Base Sepolia, [1] Ethereum Sepolia, [2] Reactive Lasna</code>, and Unichain Sepolia
-        was appended as <code>[3]</code>. The RSC picks <code>seed % numChains</code>, so reaching index 3 needs{" "}
-        <code>defaultNumChains = 4</code>, which puts index 2 in range too. Lasna hosts the RSC and is never offered as
-        a bet. If a round lands on index 2, nobody can have picked it, and the whole pot rolls over to the next round.
+        <strong>Callback gas:</strong> each <code>landTreasure</code> callback requests a per-destination gas limit
+        (Base Sepolia {fmtK(gasFor(base.chainId).limit)}, Ethereum Sepolia {fmtK(gasFor(eth.chainId).limit)}, Unichain
+        Sepolia {fmtK(gasFor(uni.chainId).limit)}); <code>settleRound</code> on Base Sepolia requests{" "}
+        {fmtK(CALLBACK_GAS.settleRound)}. The owner can retune them on-chain with <code>setTreasureGasLimit</code> /{" "}
+        <code>setSettleGasLimit</code> within Reactive&apos;s {fmtK(CALLBACK_GAS.min)}–{fmtK(CALLBACK_GAS.max)} bounds,
+        without a redeploy.
       </div>
     </div>
   );

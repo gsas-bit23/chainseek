@@ -397,8 +397,8 @@ export function useChainSeekGame(): ChainSeekGameController {
 
   const handleGenerateAndSubmitBet = useCallback(async () => {
     setError(null);
-    if (!TARGET_CHAINS[selectedChain]?.bettable) {
-      setError("Pick a playable destination chain (Reactive Lasna hosts the RSC and is not a bet target).");
+    if (!TARGET_CHAINS[selectedChain]) {
+      setError("Pick one of the three destination chains.");
       return;
     }
     const useRelayer = mode === "live" && sendVia === "relayer" && relayerServes(gameAddress);

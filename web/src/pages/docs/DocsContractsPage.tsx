@@ -2,7 +2,9 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import {
+  CALLBACK_GAS,
   DEPLOYED,
+  LEGACY_V1,
   PROOF_OF_LOOP,
   REACTIVE_SYSTEM_CONTRACT,
   RELAYER,
@@ -10,7 +12,19 @@ import {
   TARGET_CHAINS,
 } from "../../config/chains";
 
-const DEPLOYED_ROWS = [
+type ContractRow = {
+  role: string;
+  network: string;
+  contract: string;
+  address: string;
+  addressUrl: string;
+  txLabel: string;
+  txUrl: string;
+  extraTxLabel?: string;
+  extraTxUrl?: string;
+};
+
+const DEPLOYED_ROWS: ContractRow[] = [
   {
     role: "RSC Host",
     network: "Reactive Lasna (5318007)",
@@ -18,9 +32,9 @@ const DEPLOYED_ROWS = [
     address: DEPLOYED.rscAddress,
     addressUrl: `https://lasna.reactscan.net/address/${DEPLOYED.rscAddress}`,
     txLabel: "Deploy",
-    txUrl: "https://lasna.reactscan.net/tx/0x21c60c66574722c0f23d2fdf02826ed89bb494b3dbaee25b7f81872df1df62b3",
-    extraTxLabel: "Subscribe",
-    extraTxUrl: "https://lasna.reactscan.net/tx/0x1a772a7dd569cde6399b1baac46aec88f8810058b340be4b769c2f6983372f82",
+    txUrl: "https://lasna.reactscan.net/tx/0x8940109db3dbfeac6fc04c1320e6ff5249a3693265c91eb77334d260dde8cc58",
+    extraTxLabel: "Subscribe (3 destinations)",
+    extraTxUrl: "https://lasna.reactscan.net/tx/0xf5027eacdb0cb4c9d8028134b717b0ca9fdd6cc33c1b16f259398d66b5087e13",
   },
   {
     role: "Origin Game",
@@ -29,7 +43,7 @@ const DEPLOYED_ROWS = [
     address: DEPLOYED.gameAddress,
     addressUrl: `https://sepolia.basescan.org/address/${DEPLOYED.gameAddress}`,
     txLabel: "Deploy",
-    txUrl: "https://sepolia.basescan.org/tx/0xb132cf56a152208fb247a9baee014e65a638e1a4ae292157a7587c6ed9d1afbd",
+    txUrl: "https://sepolia.basescan.org/tx/0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a",
   },
   {
     role: "Destination [0]",
@@ -38,7 +52,7 @@ const DEPLOYED_ROWS = [
     address: DEPLOYED.vaultBase,
     addressUrl: `https://sepolia.basescan.org/address/${DEPLOYED.vaultBase}`,
     txLabel: "Deploy",
-    txUrl: "https://sepolia.basescan.org/tx/0xf2714539091d3311a3f16c963b43e83e8671e0eaa66aa91f60a6e825cb1873fc",
+    txUrl: "https://sepolia.basescan.org/tx/0xed81a1c4295437665ceff40f6765771e63cb171057062651a753ca63508c442b",
   },
   {
     role: "Destination [1]",
@@ -47,18 +61,18 @@ const DEPLOYED_ROWS = [
     address: DEPLOYED.vaultEth,
     addressUrl: `https://sepolia.etherscan.io/address/${DEPLOYED.vaultEth}`,
     txLabel: "Deploy",
-    txUrl: "https://sepolia.etherscan.io/tx/0x255684415dae18616192b0da4dbdd3b4de67c07b16fcf336c82198d70960d9ba",
+    txUrl: "https://sepolia.etherscan.io/tx/0x5b9466de29513eca88652906c674bc4fca067b401c2b1606c421a28d6bfa2f3f",
+    extraTxLabel: "setTreasureGasLimit 850k",
+    extraTxUrl: "https://lasna.reactscan.net/tx/0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b",
   },
   {
-    role: "Destination [3]",
+    role: "Destination [2]",
     network: "Unichain Sepolia (1301)",
-    contract: "TreasureVault [3]",
+    contract: "TreasureVault [2]",
     address: DEPLOYED.vaultUnichain,
     addressUrl: `https://sepolia.uniscan.xyz/address/${DEPLOYED.vaultUnichain}`,
     txLabel: "Deploy",
-    txUrl: "https://sepolia.uniscan.xyz/tx/0xa90bedf45f4b9b56674bf89c2fef0af74de423fb213713ca098a1f4ca1064603",
-    extraTxLabel: "addDestination",
-    extraTxUrl: "https://lasna.reactscan.net/tx/0x6a3c43409cf1f0158a9230e06c437c804ff5c839c70c935f9d99854ff537be64",
+    txUrl: "https://sepolia.uniscan.xyz/tx/0x2c80d832eb6383dad5795c72275eb0b788a1b70e1639afe887456c4257a9f74f",
   },
   {
     role: "Gasless Relayer (EOA)",
@@ -69,16 +83,23 @@ const DEPLOYED_ROWS = [
     txLabel: "Funding",
     txUrl: "https://sepolia.basescan.org/tx/0x50f446e3700070f9a432747a4962d99b98f27d0c44b07765d9666a3798e36b0f",
   },
-  {
-    role: "Legacy slot [2] (not a bet target)",
-    network: "Reactive Lasna (5318007)",
-    contract: "TreasureVault [2]",
-    address: DEPLOYED.vaultLasna,
-    addressUrl: `https://lasna.reactscan.net/address/${DEPLOYED.vaultLasna}`,
-    txLabel: "Deploy",
-    txUrl: "https://lasna.reactscan.net/tx/0x5bc43a7d7e6f4d190218d60b0354feba3aea80f74c26e32a14c616076ecf2cf1",
-  },
 ];
+
+/** Superseded v1 deployment (rounds #2–#6). Kept for the historical record. */
+const LEGACY_ROWS = [
+  { contract: "ChainSeekReactive (v1, 4 slots)", network: "Reactive Lasna (5318007)", address: LEGACY_V1.rscAddress, url: `https://lasna.reactscan.net/address/${LEGACY_V1.rscAddress}` },
+  { contract: "ChainSeekGame (v1)", network: "Base Sepolia (84532)", address: LEGACY_V1.gameAddress, url: `https://sepolia.basescan.org/address/${LEGACY_V1.gameAddress}` },
+  { contract: "TreasureVault [0] (v1)", network: "Base Sepolia (84532)", address: LEGACY_V1.vaultBase, url: `https://sepolia.basescan.org/address/${LEGACY_V1.vaultBase}` },
+  { contract: "TreasureVault [1] (v1)", network: "Ethereum Sepolia (11155111)", address: LEGACY_V1.vaultEth, url: `https://sepolia.etherscan.io/address/${LEGACY_V1.vaultEth}` },
+  { contract: "TreasureVault [2] (v1, Lasna slot)", network: "Reactive Lasna (5318007)", address: LEGACY_V1.vaultLasna, url: `https://lasna.reactscan.net/address/${LEGACY_V1.vaultLasna}` },
+  { contract: "TreasureVault [3] (v1)", network: "Unichain Sepolia (1301)", address: LEGACY_V1.vaultUnichain, url: `https://sepolia.uniscan.xyz/address/${LEGACY_V1.vaultUnichain}` },
+];
+
+const GAS_ROWS = TARGET_CHAINS.map((c) => ({
+  name: `${c.name} landTreasure`,
+  limit: CALLBACK_GAS.landTreasure[c.chainId].limit,
+  estimate: CALLBACK_GAS.landTreasure[c.chainId].estimate as number | null,
+})).concat([{ name: "Base Sepolia settleRound", limit: CALLBACK_GAS.settleRound, estimate: null }]);
 
 const CANONICAL_INFRA = [
   {
@@ -102,8 +123,8 @@ const CANONICAL_INFRA = [
   {
     role: "Reactive Callback Proxy",
     network: "Unichain Sepolia (1301)",
-    address: TARGET_CHAINS[3].callbackProxy,
-    url: `https://sepolia.uniscan.xyz/address/${TARGET_CHAINS[3].callbackProxy}`,
+    address: TARGET_CHAINS[2].callbackProxy,
+    url: `https://sepolia.uniscan.xyz/address/${TARGET_CHAINS[2].callbackProxy}`,
   },
   {
     role: "Semaphore v4 (Semaphore)",
@@ -138,17 +159,9 @@ export const DocsContractsPage: React.FC = () => {
       <div className="docs-kicker mono">On-Chain Reference</div>
       <h1 className="docs-title">Contracts &amp; Proof of Loop</h1>
       <p className="docs-lead">
-        Live testnet contracts (core deploy <code>2026-11-30T04:14:05Z</code>; Unichain Sepolia vault added later with{" "}
-        <code>addDestination</code>; <code>defaultNumChains</code> set to 4 in{" "}
-        <a
-          href="https://sepolia.basescan.org/tx/0x597e781d7e287858dea386b1a2c41f4352cc789230ccf50dffc6db2f95722713"
-          target="_blank"
-          rel="noreferrer"
-          className="docs-ext-link mono"
-        >
-          0x597e781d…2713 <ExternalLink size={11} />
-        </a>
-        ) and the full trace of the latest live round, Round #{PROOF_OF_LOOP.roundId}.
+        Live v2 testnet contracts: a 3-destination RSC (Base Sepolia, Ethereum Sepolia, Unichain Sepolia) with
+        per-chain callback gas, a new game with <code>defaultNumChains = 3</code>, and new vaults bound to the new RSC.
+        Below them is the full trace of the latest live round on this game, Round #{PROOF_OF_LOOP.roundId}.
       </p>
 
       <h2>Live Testnet Contracts</h2>
@@ -189,6 +202,28 @@ export const DocsContractsPage: React.FC = () => {
                     </>
                   )}
                 </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Callback Gas (on-chain, owner-settable)</h2>
+      <div className="docs-table-wrap">
+        <table className="docs-table">
+          <thead>
+            <tr>
+              <th>Callback</th>
+              <th>Requested gas</th>
+              <th>eth_estimateGas from proxy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {GAS_ROWS.map((g) => (
+              <tr key={g.name}>
+                <td>{g.name}</td>
+                <td className="mono">{g.limit.toLocaleString()}</td>
+                <td className="mono">{g.estimate ? g.estimate.toLocaleString() : "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -310,6 +345,39 @@ export const DocsContractsPage: React.FC = () => {
                 </td>
                 <td className="mono">{tx.from ? <FromCell from={tx.from} /> : "—"}</td>
                 <td className="tx-note">{tx.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Superseded v1 Contracts (historical)</h2>
+      <p>
+        Rounds #2–#6 ran on the v1 game. Its RSC had a legacy Reactive Lasna destination slot and a fixed 500k
+        callback gas, which Ethereum Sepolia&apos;s <code>landTreasure</code> outgrew. v2 replaces all of it. Note that
+        the v2 Unichain Sepolia (<code>1301</code>) vault shares the same hex address (<code>0x1d953612…b8278b</code>)
+        as the superseded v1 Ethereum Sepolia (<code>11155111</code>) vault because <code>CREATE</code> is nonce-based
+        — they are separate contracts on different chains.
+      </p>
+      <div className="docs-table-wrap">
+        <table className="docs-table">
+          <thead>
+            <tr>
+              <th>Contract</th>
+              <th>Network</th>
+              <th>Address</th>
+            </tr>
+          </thead>
+          <tbody>
+            {LEGACY_ROWS.map((row) => (
+              <tr key={row.contract}>
+                <td>{row.contract}</td>
+                <td className="mono">{row.network}</td>
+                <td className="mono">
+                  <a href={row.url} target="_blank" rel="noreferrer" className="docs-ext-link">
+                    {row.address.slice(0, 10)}…{row.address.slice(-6)} <ExternalLink size={11} />
+                  </a>
+                </td>
               </tr>
             ))}
           </tbody>

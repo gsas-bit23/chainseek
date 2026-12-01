@@ -1,0 +1,195 @@
+{
+  "steps": {
+    "rscDeploy": {
+      "address": "0xf9158925ceea7480f353c67811ba8a0cb4bfb867",
+      "tx": "0x8940109db3dbfeac6fc04c1320e6ff5249a3693265c91eb77334d260dde8cc58",
+      "url": "https://lasna.reactscan.net/tx/0x8940109db3dbfeac6fc04c1320e6ff5249a3693265c91eb77334d260dde8cc58",
+      "gasUsed": "1635884"
+    },
+    "rscReserve": {
+      "tx": "0x29d17ae169dfce8a7655e2a31ec87c5aa16a5e764f7b8217727c55f908f18d75",
+      "url": "https://lasna.reactscan.net/tx/0x29d17ae169dfce8a7655e2a31ec87c5aa16a5e764f7b8217727c55f908f18d75",
+      "amount": "0.6"
+    },
+    "gameDeploy": {
+      "address": "0xaad1425609b9c36c4886deeef90461ed056c02f8",
+      "tx": "0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a",
+      "url": "https://sepolia.basescan.org/tx/0x38b1d1b090ab15bc1223c1dd25d58c6ea8fbd366f60afd87b201a2d86977cf2a",
+      "gasUsed": "2085512"
+    },
+    "vault_base": {
+      "address": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7",
+      "tx": "0xed81a1c4295437665ceff40f6765771e63cb171057062651a753ca63508c442b",
+      "url": "https://sepolia.basescan.org/tx/0xed81a1c4295437665ceff40f6765771e63cb171057062651a753ca63508c442b",
+      "gasUsed": "675827"
+    },
+    "vault_eth": {
+      "address": "0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b",
+      "tx": "0x5b9466de29513eca88652906c674bc4fca067b401c2b1606c421a28d6bfa2f3f",
+      "url": "https://sepolia.etherscan.io/tx/0x5b9466de29513eca88652906c674bc4fca067b401c2b1606c421a28d6bfa2f3f",
+      "gasUsed": "4446509"
+    },
+    "vault_uni": {
+      "address": "0x1d953612419e91f171b84ec3e211733b70b8278b",
+      "tx": "0x2c80d832eb6383dad5795c72275eb0b788a1b70e1639afe887456c4257a9f74f",
+      "url": "https://sepolia.uniscan.xyz/tx/0x2c80d832eb6383dad5795c72275eb0b788a1b70e1639afe887456c4257a9f74f",
+      "gasUsed": "675875"
+    },
+    "configureAndSubscribe": {
+      "tx": "0xf5027eacdb0cb4c9d8028134b717b0ca9fdd6cc33c1b16f259398d66b5087e13",
+      "url": "https://lasna.reactscan.net/tx/0xf5027eacdb0cb4c9d8028134b717b0ca9fdd6cc33c1b16f259398d66b5087e13",
+      "destinations": [
+        {
+          "idx": 0,
+          "chainId": 84532,
+          "name": "Base Sepolia",
+          "vault": "0x5ba5481a104ac0d5a482294f02ff066e273b39e7"
+        },
+        {
+          "idx": 1,
+          "chainId": 11155111,
+          "name": "Ethereum Sepolia",
+          "vault": "0x6673c5c6e68ebabaaa3d7d5b353bced27367f04b"
+        },
+        {
+          "idx": 2,
+          "chainId": 1301,
+          "name": "Unichain Sepolia",
+          "vault": "0x1d953612419e91f171b84ec3e211733b70b8278b"
+        }
+      ]
+    },
+    "fund_game": {
+      "depositTo": {
+        "tx": "0x78077dc0f1d2373882bf68b0f3a11a0aa55af3d6259a73b2808d42db9e6e696b",
+        "url": "https://sepolia.basescan.org/tx/0x78077dc0f1d2373882bf68b0f3a11a0aa55af3d6259a73b2808d42db9e6e696b"
+      },
+      "depositToEth": "0.005",
+      "direct": {
+        "tx": "0x899f8cb76a449b5a68b7da83a0c8f3ed47b423119d9cddba2b18f8c66f783a04",
+        "url": "https://sepolia.basescan.org/tx/0x899f8cb76a449b5a68b7da83a0c8f3ed47b423119d9cddba2b18f8c66f783a04"
+      },
+      "directEth": "0.001"
+    },
+    "fund_vault_base": {
+      "depositTo": {
+        "tx": "0x2dd30111e6cf9be807a144af93d9f94a48402388bbab25f886b9b05d679c5cd6",
+        "url": "https://sepolia.basescan.org/tx/0x2dd30111e6cf9be807a144af93d9f94a48402388bbab25f886b9b05d679c5cd6"
+      },
+      "depositToEth": "0.004",
+      "direct": {
+        "tx": "0x35dac9e48fc7d8bb14fb7e173168de6dfb1396e8c34b07b26911c58089fee928",
+        "url": "https://sepolia.basescan.org/tx/0x35dac9e48fc7d8bb14fb7e173168de6dfb1396e8c34b07b26911c58089fee928"
+      },
+      "directEth": "0.0005"
+    },
+    "fund_vault_eth": {
+      "depositTo": {
+        "tx": "0x4ff510d459c34ac73e1e4c5703a647000e4f6afd7f0fa1f94b990709373ba2d7",
+        "url": "https://sepolia.etherscan.io/tx/0x4ff510d459c34ac73e1e4c5703a647000e4f6afd7f0fa1f94b990709373ba2d7"
+      },
+      "depositToEth": "0.002",
+      "direct": {
+        "tx": "0x23785f14166f257d87a6e781ae02c1c40854a5beaac898feee85c8d4e88dce9f",
+        "url": "https://sepolia.etherscan.io/tx/0x23785f14166f257d87a6e781ae02c1c40854a5beaac898feee85c8d4e88dce9f"
+      },
+      "directEth": "0.0005"
+    },
+    "fund_vault_uni": {
+      "depositTo": {
+        "tx": "0xab9548a954c1d12fb9e4e381b7bb1295fb8b7f0d94247a6d9874b0c7c22dc322",
+        "url": "https://sepolia.uniscan.xyz/tx/0xab9548a954c1d12fb9e4e381b7bb1295fb8b7f0d94247a6d9874b0c7c22dc322"
+      },
+      "depositToEth": "0.003",
+      "direct": {
+        "tx": "0xac58544a3b88b472aad76a890945cb2046106aa255ad5c234a1314dbc0045f65",
+        "url": "https://sepolia.uniscan.xyz/tx/0xac58544a3b88b472aad76a890945cb2046106aa255ad5c234a1314dbc0045f65"
+      },
+      "directEth": "0.0005"
+    },
+    "setTreasureGasLimit_eth": {
+      "tx": "0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b",
+      "url": "https://lasna.reactscan.net/tx/0xcb94c2abc0cb6ff87d571881a8fcbccfbd6dd9eb8e7e273f2e5393f80499993b",
+      "chainId": 11155111,
+      "gasLimit": "850000"
+    }
+  },
+  "balancesBefore": {
+    "lasna": "2.8832901",
+    "base": "0.070645875783665249",
+    "eth": "0.006475505171263275",
+    "uni": "0.01399865554999694"
+  },
+  "gas": {
+    "base": {
+      "chainId": 84532,
+      "landTreasureEstimate": "91132",
+      "proxyExtraGas": "80000",
+      "proxyMaxChargeGas": "50000",
+      "requestedGasLimit": "500000",
+      "fitsWithHeadroom": true
+    },
+    "eth": {
+      "chainId": 11155111,
+      "landTreasureEstimate": "344582",
+      "proxyExtraGas": "150000",
+      "proxyMaxChargeGas": "50000",
+      "requestedGasLimit": "850000",
+      "fitsWithHeadroom": true
+    },
+    "uni": {
+      "chainId": 1301,
+      "landTreasureEstimate": "91132",
+      "proxyExtraGas": "80000",
+      "proxyMaxChargeGas": "50000",
+      "requestedGasLimit": "500000",
+      "fitsWithHeadroom": true
+    }
+  },
+  "verified": {
+    "destinationCount": 3,
+    "destinations": [
+      {
+        "idx": 0,
+        "chainId": 84532,
+        "vault": "0x5Ba5481a104aC0D5A482294F02fF066e273b39e7",
+        "name": "Base Sepolia",
+        "treasureGasLimit": "500000"
+      },
+      {
+        "idx": 1,
+        "chainId": 11155111,
+        "vault": "0x6673c5c6e68eBaBaaA3D7D5B353bCed27367F04B",
+        "name": "Ethereum Sepolia",
+        "treasureGasLimit": "850000"
+      },
+      {
+        "idx": 2,
+        "chainId": 1301,
+        "vault": "0x1d953612419e91f171b84eC3E211733B70b8278B",
+        "name": "Unichain Sepolia",
+        "treasureGasLimit": "500000"
+      }
+    ],
+    "settleGasLimit": "500000",
+    "defaultTreasureGasLimit": "500000",
+    "gameDefaultNumChains": 3
+  },
+  "balancesAfter": {
+    "lasna": "1.9748519",
+    "base": "0.060128432421659242",
+    "eth": "0.003975505125183545",
+    "uni": "0.01049753232149425"
+  },
+  "completedAt": "2026-12-01T00:32:05.591Z",
+  "history": [
+    {
+      "setTreasureGasLimit_eth": {
+        "tx": "0x6d2bdcd49ac2b4032634b5c8b8d8a954c0b9a32a2c2e76c7b413020a37f62c13",
+        "url": "https://lasna.reactscan.net/tx/0x6d2bdcd49ac2b4032634b5c8b8d8a954c0b9a32a2c2e76c7b413020a37f62c13",
+        "chainId": 11155111,
+        "gasLimit": "700000"
+      }
+    }
+  ]
+}

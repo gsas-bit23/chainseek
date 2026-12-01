@@ -143,11 +143,12 @@ function readLoopFile() {
 
 function saveRoundTrace(trace, { latest }) {
   const file = readLoopFile();
-  // Append-only: never overwrite an existing round entry (rounds 2 and 3 etc. are kept verbatim).
-  let key = String(trace.roundId);
+  // Append-only: never overwrite an existing round entry (v1 rounds 2–6 are kept verbatim).
+  const prefix = trace.version && trace.version !== "v1" ? `${trace.version}-` : "";
+  let key = `${prefix}${trace.roundId}`;
   if (file.rounds[key]) key = `${key}-rerun-${Date.now()}`;
   file.rounds[key] = trace;
-  if (latest) file.latestRoundId = String(trace.roundId);
+  if (latest) file.latestRoundId = key;
   const ordered = { latestRoundId: file.latestRoundId, rounds: file.rounds };
   writeFileSync(LOOP_FILE, JSON.stringify(ordered, null, 2) + "\n");
 }
@@ -515,6 +516,9 @@ async function main() {
   const withFrom = async (hash) => (hash ? { hash, url: `${EXPLORERS[84532]}/tx/${hash}`, from: await fromOf(hash) } : null);
 
   const trace = {
+    version: dep.version || "v2",
+    gameAddress: gameAddr,
+    rscAddress: rscAddr,
     completedAt: new Date().toISOString(),
     zkLevel: "Phase 1 — Full ZK (Live Semaphore v4 Groth16 on Base Sepolia)",
     roundId: roundId.toString(),

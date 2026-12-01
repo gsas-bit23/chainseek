@@ -29,7 +29,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "Why isn't Reactive Lasna one of the live betting targets?",
-    a: "Reactive Lasna (5318007) hosts ChainSeekReactive, the autonomous oracle that listens for RoundClosed and dispatches callbacks. It is not a bet target. The live RSC keeps a legacy Lasna slot at index 2 (its destination list is append-only), so live rounds use defaultNumChains = 4: Base Sepolia [0], Ethereum Sepolia [1], Unichain Sepolia [3], and the non-bettable slot [2]. A round that lands on [2] has no winner and its pot rolls over.",
+    a: "Reactive Lasna (5318007) hosts ChainSeekReactive, the autonomous oracle that listens for RoundClosed and dispatches callbacks. It is not a bet target or a destination. The live RSC has exactly three destinations, Base Sepolia [0], Ethereum Sepolia [1] and Unichain Sepolia [2], and live rounds use defaultNumChains = 3, so every round lands on a chain someone could bet on.",
   },
   {
     q: "Can I bet twice in the same round?",
